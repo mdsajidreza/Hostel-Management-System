@@ -8,7 +8,6 @@ interface FormData {
   lastName: string;
   email: string;
   registrationNumber: string;
-  employeeId: string;
   phone: string;
   password: string;
   confirmPassword: string;
@@ -16,7 +15,6 @@ interface FormData {
   branch: string;
   yearOfStudy: string;
   roomPreference: string;
-  department: string;
 }
 
 export default function Auth() {
@@ -27,21 +25,19 @@ export default function Auth() {
   const [success, setSuccess] = useState('');
   const router = useRouter();
 
-  // Form data state
+  // Form data state - only for student registration
   const [formData, setFormData] = useState<FormData>({
     firstName: '',
     lastName: '',
     email: '',
     registrationNumber: '',
-    employeeId: '',
     phone: '',
     password: '',
     confirmPassword: '',
     userType: 'student',
     branch: '',
     yearOfStudy: '',
-    roomPreference: 'triple',
-    department: ''
+    roomPreference: 'triple'
   });
 
   // Login form data
@@ -56,7 +52,7 @@ export default function Auth() {
     if (isLogin) {
       setLoginData(prev => ({ ...prev, [name]: value }));
     } else {
-      setFormData(prev => ({ ...prev, [name]: value, userType }));
+      setFormData(prev => ({ ...prev, [name]: value, userType: 'student' })); // Always student for registration
     }
   };
 
@@ -75,7 +71,7 @@ export default function Auth() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({ ...loginData, userType }),
-        credentials: 'include', // Important: include cookies
+        credentials: 'include',
       });
 
       const data = await response.json();
@@ -84,7 +80,6 @@ export default function Auth() {
         console.log('✅ Login API success');
         setSuccess('Login successful! Redirecting...');
 
-        // Use window.location for immediate redirect
         setTimeout(() => {
           console.log('🔄 Redirecting to dashboard...');
           window.location.href = '/dashboard';
@@ -122,7 +117,7 @@ export default function Auth() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(formData),
-        credentials: 'include', // Important: include cookies
+        credentials: 'include',
       });
 
       const data = await response.json();
@@ -131,7 +126,6 @@ export default function Auth() {
         console.log('✅ Registration API success');
         setSuccess('Registration successful! Redirecting...');
 
-        // Use window.location for immediate redirect
         setTimeout(() => {
           console.log('🔄 Redirecting to dashboard...');
           window.location.href = '/dashboard';
@@ -149,8 +143,9 @@ export default function Auth() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-600 to-blue-800 flex items-center justify-center p-4">
-      <div className={`bg-white rounded-lg shadow-2xl w-full transition-all duration-300 ${isLogin ? 'max-w-md' : 'max-w-4xl'
-        }`}>
+      <div className={`bg-white rounded-lg shadow-2xl w-full transition-all duration-300 ${
+        isLogin ? 'max-w-md' : 'max-w-4xl'
+      }`}>
         {/* Header */}
         <div className="bg-blue-600 text-white p-6 rounded-t-lg text-center">
           <h1 className="text-2xl font-bold">GEC Vaishali</h1>
@@ -179,10 +174,11 @@ export default function Auth() {
                 setError('');
                 setSuccess('');
               }}
-              className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors ${isLogin
-                ? 'bg-white text-blue-600 shadow-sm'
-                : 'text-gray-600 hover:text-blue-600'
-                }`}
+              className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors ${
+                isLogin
+                  ? 'bg-white text-blue-600 shadow-sm'
+                  : 'text-gray-600 hover:text-blue-600'
+              }`}
             >
               Login
             </button>
@@ -192,35 +188,54 @@ export default function Auth() {
                 setError('');
                 setSuccess('');
               }}
-              className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors ${!isLogin
-                ? 'bg-white text-blue-600 shadow-sm'
-                : 'text-gray-600 hover:text-blue-600'
-                }`}
+              className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors ${
+                !isLogin
+                  ? 'bg-white text-blue-600 shadow-sm'
+                  : 'text-gray-600 hover:text-blue-600'
+              }`}
             >
               Register
             </button>
           </div>
 
-          {/* User Type Selection */}
-          <div className="mb-6 max-w-md mx-auto">
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              User Type
-            </label>
-            <select
-              name="userType"
-              value={userType}
-              onChange={(e) => {
-                setUserType(e.target.value);
-                handleInputChange(e);
-              }}
-              className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
-            >
-              <option value="student">Student</option>
-              <option value="admin">Administrator</option>
-              <option value="warden">Hostel Warden</option>
-              <option value="mess">Mess Manager</option>
-            </select>
-          </div>
+          {/* User Type Selection - Only for Login */}
+          {isLogin && (
+            <div className="mb-6 max-w-md mx-auto">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                User Type
+              </label>
+              <select
+                name="userType"
+                value={userType}
+                onChange={(e) => {
+                  setUserType(e.target.value);
+                  handleInputChange(e);
+                }}
+                className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+              >
+                <option value="student">Student</option>
+                <option value="admin">Administrator</option>
+                <option value="warden">Hostel Warden</option>
+              </select>
+            </div>
+          )}
+
+          {/* Registration Notice for Non-Students */}
+          {!isLogin && (
+            <div className="mb-6 max-w-md mx-auto">
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <div className="flex items-center">
+                  <div className="text-blue-500 mr-3">ℹ️</div>
+                  <div>
+                    <h4 className="text-blue-800 font-medium">Student Registration Only</h4>
+                    <p className="text-blue-700 text-sm mt-1">
+                      Only students can register through this portal. Admin and Warden accounts are created by administrators.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Login Form */}
           {isLogin ? (
@@ -235,7 +250,11 @@ export default function Auth() {
                     name="identifier"
                     value={loginData.identifier}
                     onChange={handleInputChange}
-                    placeholder={userType === 'student' ? 'Enter registration number or email' : 'Enter employee ID or email'}
+                    placeholder={
+                      userType === 'student' 
+                        ? 'Enter registration number or email' 
+                        : 'Enter employee ID or email'
+                    }
                     className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
                     required
                   />
@@ -271,9 +290,30 @@ export default function Auth() {
                   {loading ? 'Logging in...' : 'Login'}
                 </button>
               </form>
+
+              {/* Admin/Warden Contact Info */}
+              {(userType === 'admin' || userType === 'warden') && (
+                <div className="mt-6 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+                  <div className="flex items-center">
+                    <div className="text-yellow-500 mr-3">⚠️</div>
+                    <div>
+                      <h4 className="text-yellow-800 font-medium">Need Account Access?</h4>
+                      <p className="text-yellow-700 text-sm mt-1">
+                        {userType === 'admin' 
+                          ? 'Contact the system administrator to get your admin credentials.'
+                          : 'Contact the administrator to get your warden credentials.'
+                        }
+                      </p>
+                      <p className="text-yellow-700 text-xs mt-1">
+                        📞 Phone: 06229-297002 | 📧 Email: principalgecvaishali@gmail.com
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
-            /* Register Form - Wide Layout */
+            /* Register Form - Only for Students */
             <form onSubmit={handleRegister} className="space-y-6">
               {/* Personal Information Section */}
               <div>
@@ -326,10 +366,10 @@ export default function Auth() {
                 </div>
               </div>
 
-              {/* Academic/Professional Information */}
+              {/* Academic Information */}
               <div>
                 <h3 className="text-lg font-semibold text-gray-800 mb-4 text-center sm:text-left">
-                  {userType === 'student' ? 'Academic Information' : 'Professional Information'}
+                  Academic Information
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   <div className="sm:col-span-2 lg:col-span-1">
@@ -348,90 +388,70 @@ export default function Auth() {
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                      {userType === 'student' ? 'Registration Number *' : 'Employee ID *'}
+                      Registration Number *
                     </label>
                     <input
                       type="text"
-                      name={userType === 'student' ? 'registrationNumber' : 'employeeId'}
-                      value={userType === 'student' ? formData.registrationNumber : formData.employeeId}
+                      name="registrationNumber"
+                      value={formData.registrationNumber}
                       onChange={handleInputChange}
-                      placeholder={userType === 'student' ? 'Enter registration number' : 'Enter employee ID'}
+                      placeholder="Enter registration number"
                       className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
                       required
                     />
                   </div>
-
-                  {userType === 'student' ? (
-                    <>
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
-                          Branch *
-                        </label>
-                        <select
-                          name="branch"
-                          value={formData.branch}
-                          onChange={handleInputChange}
-                          className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
-                          required
-                        >
-                          <option value="">Select Branch</option>
-                          <option value="cse">Computer Science & Engineering</option>
-                          <option value="ece">Electronics & Communication</option>
-                          <option value="ee">Electrical Engineering</option>
-                          <option value="me">Mechanical Engineering</option>
-                          <option value="ce">Civil Engineering</option>
-                          <option value="iot">Internet of Things</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
-                          Year of Study *
-                        </label>
-                        <select
-                          name="yearOfStudy"
-                          value={formData.yearOfStudy}
-                          onChange={handleInputChange}
-                          className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
-                          required
-                        >
-                          <option value="">Select Year</option>
-                          <option value="1">First Year</option>
-                          <option value="2">Second Year</option>
-                          <option value="3">Third Year</option>
-                          <option value="4">Fourth Year</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
-                          Room Preference
-                        </label>
-                        <select
-                          name="roomPreference"
-                          value={formData.roomPreference}
-                          onChange={handleInputChange}
-                          className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
-                        >
-                          <option value="single">Single Room</option>
-                          <option value="triple">Triple Room</option>
-                        </select>
-                      </div>
-                    </>
-                  ) : (
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
-                        Department *
-                      </label>
-                      <input
-                        type="text"
-                        name="department"
-                        value={formData.department}
-                        onChange={handleInputChange}
-                        placeholder="Enter department"
-                        className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
-                        required={userType !== 'student'}
-                      />
-                    </div>
-                  )}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Branch *
+                    </label>
+                    <select
+                      name="branch"
+                      value={formData.branch}
+                      onChange={handleInputChange}
+                      className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                      required
+                    >
+                      <option value="">Select Branch</option>
+                      <option value="cse">Computer Science & Engineering</option>
+                      <option value="ece">Electronics & Communication</option>
+                      <option value="ee">Electrical Engineering</option>
+                      <option value="me">Mechanical Engineering</option>
+                      <option value="ce">Civil Engineering</option>
+                      <option value="iot">Internet of Things</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Year of Study *
+                    </label>
+                    <select
+                      name="yearOfStudy"
+                      value={formData.yearOfStudy}
+                      onChange={handleInputChange}
+                      className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                      required
+                    >
+                      <option value="">Select Year</option>
+                      <option value="1">First Year</option>
+                      <option value="2">Second Year</option>
+                      <option value="3">Third Year</option>
+                      <option value="4">Fourth Year</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Room Preference
+                    </label>
+                    <select
+                      name="roomPreference"
+                      value={formData.roomPreference}
+                      onChange={handleInputChange}
+                      className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    >
+                      <option value="single">Single Room</option>
+                      <option value="triple">Triple Room</option>
+                    </select>
+                  </div>
                 </div>
               </div>
 
@@ -510,3 +530,4 @@ export default function Auth() {
     </div>
   );
 }
+  
