@@ -4,18 +4,18 @@ export default function Home() {
   return (
     <div className="min-h-screen">
       {/* App Bar / Navigation */}
-      <nav className="bg-black shadow-lg fixed w-full top-0 z-50">
+      <nav className="bg-white shadow-lg fixed w-full top-0 z-50">
         <div className="max-w-7xl mx-auto px-4">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
               <h1 className="text-2xl font-bold text-blue-800">GEC Vaishali Hostel</h1>
             </div>
             <div className="flex space-x-6">
-              <a href="#home" className="text-gray-700 hover:text-blue-800">Home</a>
-              <a href="#features" className="text-gray-700 hover:text-blue-800">Features</a>
-              <a href="#about" className="text-gray-700 hover:text-blue-800">About</a>
-              <a href="#notices" className="text-gray-700 hover:text-blue-800">Notices</a>
-              <a href="#contact" className="text-gray-700 hover:text-blue-800">Contact</a>
+              <a href="#home" className="text-black-700 hover:text-blue-800">Home</a>
+              <a href="#features" className="text-black-700 hover:text-blue-800">Features</a>
+              <a href="#about" className="text-black-700 hover:text-blue-800">About</a>
+              <a href="#notices" className="text-black-700 hover:text-blue-800">Notices</a>
+              <a href="#contact" className="text-black-700 hover:text-blue-800">Contact</a>
               <Link href="/auth" className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
                 Login
               </Link>
