@@ -37,7 +37,6 @@ export async function middleware(request: NextRequest) {
     if (!payload) {
       console.log('❌ Invalid token, redirecting to /auth');
       const response = NextResponse.redirect(new URL('/auth', request.url));
-      // Clear invalid cookie
       response.cookies.set('authToken', '', {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
@@ -46,6 +45,15 @@ export async function middleware(request: NextRequest) {
         path: '/'
       });
       return response;
+    }
+    
+    // Admin route protection
+    if (pathname.startsWith('/admin')) {
+      if (payload.userType !== 'admin') {
+        console.log('❌ Access denied to admin route for user type:', payload.userType);
+        return NextResponse.redirect(new URL('/dashboard?error=admin_access_denied', request.url));
+      }
+      console.log('✅ Admin access granted for:', payload.email);
     }
     
     console.log('✅ Valid token for user:', payload.email);
@@ -65,7 +73,6 @@ export async function middleware(request: NextRequest) {
   } catch (error) {
     console.error('❌ Token verification error:', error);
     const response = NextResponse.redirect(new URL('/auth', request.url));
-    // Clear invalid cookie
     response.cookies.set('authToken', '', {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
@@ -79,13 +86,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    /*
-     * Match all request paths except for the ones starting with:
-     * - api/auth (authentication API routes)
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     */
     '/((?!api/auth|_next/static|_next/image|favicon.ico).*)',
   ],
 };
