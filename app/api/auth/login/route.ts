@@ -10,6 +10,8 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { identifier, password, userType } = body;
 
+    console.log('🔐 Login attempt for:', identifier, 'as', userType);
+
     // Validation
     if (!identifier || !password || !userType) {
       return NextResponse.json(
@@ -39,6 +41,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (!user) {
+      console.log('❌ User not found for identifier:', identifier);
       return NextResponse.json(
         { error: 'Invalid credentials' },
         { status: 401 }
@@ -48,6 +51,7 @@ export async function POST(request: NextRequest) {
     // Check password
     const isPasswordValid = await user.comparePassword(password);
     if (!isPasswordValid) {
+      console.log('❌ Invalid password for user:', user.email);
       return NextResponse.json(
         { error: 'Invalid credentials' },
         { status: 401 }
@@ -56,6 +60,7 @@ export async function POST(request: NextRequest) {
 
     // Check if user is active
     if (!user.isActive) {
+      console.log('❌ User account deactivated:', user.email);
       return NextResponse.json(
         { error: 'Account is deactivated. Please contact administrator.' },
         { status: 401 }
@@ -63,13 +68,15 @@ export async function POST(request: NextRequest) {
     }
 
     // Generate JWT token
-    const token = signToken({
+    const token = await signToken({
       userId: user._id.toString(),
       email: user.email,
       userType: user.userType
     });
 
-    // Set cookie and return response
+    console.log('✅ Login successful for user:', user.email);
+
+    // Create response
     const response = NextResponse.json({
       success: true,
       message: 'Login successful',
@@ -87,7 +94,7 @@ export async function POST(request: NextRequest) {
       }
     });
 
-    // Set HTTP-only cookie
+    // Set HTTP-only cookie with proper settings
     response.cookies.set('authToken', token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
@@ -96,10 +103,12 @@ export async function POST(request: NextRequest) {
       path: '/'
     });
 
+    console.log('🍪 Cookie set successfully');
+
     return response;
 
   } catch (error: any) {
-    console.error('Login error:', error);
+    console.error('❌ Login error:', error);
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

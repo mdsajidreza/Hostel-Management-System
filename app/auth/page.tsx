@@ -67,26 +67,33 @@ export default function Auth() {
     setSuccess('');
 
     try {
+      console.log('🔐 Attempting login...');
+
       const response = await fetch('/api/auth/login', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({ ...loginData, userType }),
+        credentials: 'include', // Important: include cookies
       });
 
       const data = await response.json();
 
       if (response.ok) {
+        console.log('✅ Login API success');
         setSuccess('Login successful! Redirecting...');
-        // Redirect to dashboard or home page after successful login
+
+        // Use window.location for immediate redirect
         setTimeout(() => {
-          router.push('/dashboard'); // You can create a dashboard page
-        }, 1500);
+          console.log('🔄 Redirecting to dashboard...');
+          window.location.href = '/dashboard';
+        }, 1000);
       } else {
         setError(data.error || 'Login failed');
       }
     } catch (error) {
+      console.error('❌ Login error:', error);
       setError('Network error. Please try again.');
     } finally {
       setLoading(false);
@@ -107,26 +114,33 @@ export default function Auth() {
     }
 
     try {
+      console.log('📝 Attempting registration...');
+
       const response = await fetch('/api/auth/register', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(formData),
+        credentials: 'include', // Important: include cookies
       });
 
       const data = await response.json();
 
       if (response.ok) {
+        console.log('✅ Registration API success');
         setSuccess('Registration successful! Redirecting...');
-        // Redirect to dashboard after successful registration
+
+        // Use window.location for immediate redirect
         setTimeout(() => {
-          router.push('/dashboard');
-        }, 1500);
+          console.log('🔄 Redirecting to dashboard...');
+          window.location.href = '/dashboard';
+        }, 1000);
       } else {
         setError(data.error || 'Registration failed');
       }
     } catch (error) {
+      console.error('❌ Registration error:', error);
       setError('Network error. Please try again.');
     } finally {
       setLoading(false);
@@ -135,9 +149,8 @@ export default function Auth() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-600 to-blue-800 flex items-center justify-center p-4">
-      <div className={`bg-white rounded-lg shadow-2xl w-full transition-all duration-300 ${
-        isLogin ? 'max-w-md' : 'max-w-4xl'
-      }`}>
+      <div className={`bg-white rounded-lg shadow-2xl w-full transition-all duration-300 ${isLogin ? 'max-w-md' : 'max-w-4xl'
+        }`}>
         {/* Header */}
         <div className="bg-blue-600 text-white p-6 rounded-t-lg text-center">
           <h1 className="text-2xl font-bold">GEC Vaishali</h1>
@@ -166,11 +179,10 @@ export default function Auth() {
                 setError('');
                 setSuccess('');
               }}
-              className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors ${
-                isLogin 
-                  ? 'bg-white text-blue-600 shadow-sm' 
-                  : 'text-gray-600 hover:text-blue-600'
-              }`}
+              className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors ${isLogin
+                ? 'bg-white text-blue-600 shadow-sm'
+                : 'text-gray-600 hover:text-blue-600'
+                }`}
             >
               Login
             </button>
@@ -180,11 +192,10 @@ export default function Auth() {
                 setError('');
                 setSuccess('');
               }}
-              className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors ${
-                !isLogin 
-                  ? 'bg-white text-blue-600 shadow-sm' 
-                  : 'text-gray-600 hover:text-blue-600'
-              }`}
+              className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors ${!isLogin
+                ? 'bg-white text-blue-600 shadow-sm'
+                : 'text-gray-600 hover:text-blue-600'
+                }`}
             >
               Register
             </button>
@@ -349,14 +360,14 @@ export default function Auth() {
                       required
                     />
                   </div>
-                  
+
                   {userType === 'student' ? (
                     <>
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-1">
                           Branch *
                         </label>
-                        <select 
+                        <select
                           name="branch"
                           value={formData.branch}
                           onChange={handleInputChange}
@@ -376,7 +387,7 @@ export default function Auth() {
                         <label className="block text-sm font-medium text-gray-700 mb-1">
                           Year of Study *
                         </label>
-                        <select 
+                        <select
                           name="yearOfStudy"
                           value={formData.yearOfStudy}
                           onChange={handleInputChange}
@@ -394,7 +405,7 @@ export default function Auth() {
                         <label className="block text-sm font-medium text-gray-700 mb-1">
                           Room Preference
                         </label>
-                        <select 
+                        <select
                           name="roomPreference"
                           value={formData.roomPreference}
                           onChange={handleInputChange}
@@ -461,9 +472,9 @@ export default function Auth() {
                   <div className="sm:col-span-2 lg:col-span-1 flex items-end">
                     <div className="w-full">
                       <div className="flex items-center h-12">
-                        <input 
-                          type="checkbox" 
-                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-600" 
+                        <input
+                          type="checkbox"
+                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-600"
                           required
                         />
                         <span className="ml-2 text-sm text-gray-600">

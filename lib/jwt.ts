@@ -1,26 +1,57 @@
-import jwt from 'jsonwebtoken';
+import { SignJWT, jwtVerify } from 'jose';
 import { NextRequest } from 'next/server';
 
-const JWT_SECRET = process.env.JWT_SECRET!;
+// Ensure JWT_SECRET exists
+const JWT_SECRET = process.env.JWT_SECRET;
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
+
+if (!JWT_SECRET) {
+  throw new Error('JWT_SECRET environment variable is required');
+}
+
+// Convert string secret to Uint8Array for jose
+const secret = new TextEncoder().encode(JWT_SECRET);
 
 export interface TokenPayload {
   userId: string;
   email: string;
   userType: string;
-  iat: number;
-  exp: number;
+  iat?: number;
+  exp?: number;
 }
 
-export function signToken(payload: { userId: string; email: string; userType: string }): string {
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
-}
-
-export function verifyToken(token: string): TokenPayload | null {
+export async function signToken(payload: { userId: string; email: string; userType: string }): Promise<string> {
+  if (!JWT_SECRET) {
+    throw new Error('JWT_SECRET is not defined');
+  }
+  
   try {
-    return jwt.verify(token, JWT_SECRET) as TokenPayload;
-  } catch (error) {
-    console.error('JWT verification error:', error);
+    const token = await new SignJWT(payload)
+      .setProtectedHeader({ alg: 'HS256' })
+      .setIssuedAt()
+      .setExpirationTime('7d')
+      .sign(secret);
+    
+    console.log('✅ Token signed successfully for:', payload.email);
+    return token;
+  } catch (error: any) {
+    console.error('❌ Token signing failed:', error.message);
+    throw new Error('Failed to sign token');
+  }
+}
+
+export async function verifyToken(token: string): Promise<TokenPayload | null> {
+  if (!JWT_SECRET) {
+    console.error('JWT_SECRET is not defined');
+    return null;
+  }
+  
+  try {
+    const { payload } = await jwtVerify(token, secret);
+    console.log('🔓 Token verified successfully for:', payload.email);
+    return payload as unknown as TokenPayload;
+  } catch (error: any) {
+    console.error('🚫 JWT verification failed:', error.message);
     return null;
   }
 }

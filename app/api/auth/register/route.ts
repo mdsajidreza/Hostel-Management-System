@@ -24,6 +24,8 @@ export async function POST(request: NextRequest) {
       department
     } = body;
 
+    console.log('📝 Registration attempt for:', email, 'as', userType);
+
     // Validation
     if (!firstName || !lastName || !email || !phone || !password || !userType) {
       return NextResponse.json(
@@ -111,14 +113,16 @@ export async function POST(request: NextRequest) {
     const user = new User(userData);
     await user.save();
 
+    console.log('✅ User registered successfully:', user.email);
+
     // Generate JWT token
-    const token = signToken({
+    const token = await signToken({
       userId: user._id.toString(),
       email: user.email,
       userType: user.userType
     });
 
-    // Set cookie and return response
+    // Create response
     const response = NextResponse.json({
       success: true,
       message: 'User registered successfully',
@@ -131,7 +135,7 @@ export async function POST(request: NextRequest) {
       }
     }, { status: 201 });
 
-    // Set HTTP-only cookie
+    // Set HTTP-only cookie with proper settings
     response.cookies.set('authToken', token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
@@ -140,10 +144,12 @@ export async function POST(request: NextRequest) {
       path: '/'
     });
 
+    console.log('🍪 Cookie set successfully for new user');
+
     return response;
 
   } catch (error: any) {
-    console.error('Registration error:', error);
+    console.error('❌ Registration error:', error);
     
     if (error.code === 11000) {
       const field = Object.keys(error.keyPattern)[0];
