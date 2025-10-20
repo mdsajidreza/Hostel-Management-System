@@ -1,4 +1,4 @@
-"use client"
+"use client";
 import { useState, FormEvent, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -15,6 +15,7 @@ interface FormData {
   branch: string;
   yearOfStudy: string;
   roomPreference: string;
+  roomNumber: string;
 }
 
 // Fixed particle positions to avoid hydration mismatch
@@ -32,13 +33,22 @@ export default function Auth() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const [isVisible, setIsVisible] = useState(false);
-  const [isMounted, setIsMounted] = useState(false);
-  const [currentTime, setCurrentTime] = useState('');
-  const [passwordStrength, setPasswordStrength] = useState(0);
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+  
+  // NEW: Forgot Password States
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [forgotPasswordEmail, setForgotPasswordEmail] = useState('');
+  const [resetLoading, setResetLoading] = useState(false);
+  
+  // Password visibility states
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [showRegisterPassword, setShowRegisterPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  
   const router = useRouter();
 
-  // Form data state - only for student registration
+  // Form data state
   const [formData, setFormData] = useState<FormData>({
     firstName: '',
     lastName: '',
@@ -50,7 +60,8 @@ export default function Auth() {
     userType: 'student',
     branch: '',
     yearOfStudy: '',
-    roomPreference: 'triple'
+    roomPreference: 'triple',
+    roomNumber: ''
   });
 
   // Login form data
@@ -61,28 +72,15 @@ export default function Auth() {
   });
 
   useEffect(() => {
-    setIsMounted(true);
-    setIsVisible(true);
+    setIsLoaded(true);
     
-    // Update time
-    const updateTime = () => {
-      setCurrentTime(new Date().toLocaleTimeString());
+    const handleMouseMove = (e: MouseEvent) => {
+      setMousePosition({ x: e.clientX, y: e.clientY });
     };
-    updateTime();
-    const timer = setInterval(updateTime, 1000);
-    
-    return () => clearInterval(timer);
-  }, []);
 
-  // Password strength checker
-  const checkPasswordStrength = (password: string) => {
-    let strength = 0;
-    if (password.length >= 8) strength += 25;
-    if (/[A-Z]/.test(password)) strength += 25;
-    if (/[0-9]/.test(password)) strength += 25;
-    if (/[^A-Za-z0-9]/.test(password)) strength += 25;
-    return strength;
-  };
+    window.addEventListener('mousemove', handleMouseMove);
+    return () => window.removeEventListener('mousemove', handleMouseMove);
+  }, []);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -91,11 +89,6 @@ export default function Auth() {
       setLoginData(prev => ({ ...prev, [name]: value }));
     } else {
       setFormData(prev => ({ ...prev, [name]: value, userType: 'student' }));
-      
-      // Check password strength for registration
-      if (name === 'password') {
-        setPasswordStrength(checkPasswordStrength(value));
-      }
     }
   };
 
@@ -106,13 +99,9 @@ export default function Auth() {
     setSuccess('');
 
     try {
-      console.log('🔐 Attempting login...');
-
       const response = await fetch('/api/auth/login', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...loginData, userType }),
         credentials: 'include',
       });
@@ -120,18 +109,14 @@ export default function Auth() {
       const data = await response.json();
 
       if (response.ok) {
-        console.log('✅ Login API success');
         setSuccess('Login successful! Redirecting...');
-
         setTimeout(() => {
-          console.log('🔄 Redirecting to dashboard...');
           window.location.href = '/dashboard';
         }, 1500);
       } else {
         setError(data.error || 'Login failed');
       }
     } catch (error) {
-      console.error('❌ Login error:', error);
       setError('Network error. Please try again.');
     } finally {
       setLoading(false);
@@ -144,7 +129,6 @@ export default function Auth() {
     setError('');
     setSuccess('');
 
-    // Client-side validation
     if (formData.password !== formData.confirmPassword) {
       setError('Passwords do not match');
       setLoading(false);
@@ -158,13 +142,9 @@ export default function Auth() {
     }
 
     try {
-      console.log('📝 Attempting registration...');
-
       const response = await fetch('/api/auth/register', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),
         credentials: 'include',
       });
@@ -172,607 +152,913 @@ export default function Auth() {
       const data = await response.json();
 
       if (response.ok) {
-        console.log('✅ Registration API success');
         setSuccess('Registration successful! Redirecting...');
-
         setTimeout(() => {
-          console.log('🔄 Redirecting to dashboard...');
           window.location.href = '/dashboard';
         }, 1500);
       } else {
         setError(data.error || 'Registration failed');
       }
     } catch (error) {
-      console.error('❌ Registration error:', error);
       setError('Network error. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
-  if (!isMounted) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-600 to-purple-800 flex items-center justify-center">
-        <div className="w-16 h-16 border-4 border-transparent bg-gradient-to-r from-white to-blue-200 rounded-full animate-spin"></div>
-      </div>
-    );
-  }
+  // NEW: Forgot Password Handler
+  const handleForgotPassword = async (e: FormEvent) => {
+    e.preventDefault();
+    setResetLoading(true);
+    setError('');
+    setSuccess('');
 
-  const getPasswordStrengthColor = () => {
-    if (passwordStrength < 25) return 'bg-red-500';
-    if (passwordStrength < 50) return 'bg-orange-500';
-    if (passwordStrength < 75) return 'bg-yellow-500';
-    return 'bg-green-500';
+    try {
+      const response = await fetch('/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          email: forgotPasswordEmail,
+          userType: userType 
+        }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setSuccess('Password reset link sent to your email! Please check your inbox.');
+        setShowForgotPassword(false);
+        setForgotPasswordEmail('');
+      } else {
+        setError(data.error || 'Failed to send reset link');
+      }
+    } catch (error) {
+      setError('Network error. Please try again.');
+    } finally {
+      setResetLoading(false);
+    }
   };
 
-  const getPasswordStrengthText = () => {
-    if (passwordStrength < 25) return 'Weak';
-    if (passwordStrength < 50) return 'Fair';
-    if (passwordStrength < 75) return 'Good';
-    return 'Strong';
-  };
+  // Password Toggle Functions
+  const toggleLoginPassword = () => setShowLoginPassword(prev => !prev);
+  const toggleRegisterPassword = () => setShowRegisterPassword(prev => !prev);
+  const toggleConfirmPassword = () => setShowConfirmPassword(prev => !prev);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Animated Background */}
-      <div className="absolute inset-0">
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-blue-400/20 rounded-full blur-3xl animate-pulse"></div>
-        <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-purple-400/20 rounded-full blur-3xl animate-pulse delay-1000"></div>
-        <div className="absolute top-1/2 right-1/3 w-72 h-72 bg-emerald-400/15 rounded-full blur-3xl animate-pulse delay-2000"></div>
-      </div>
-
-      {/* Fixed Floating Particles */}
-      <div className="absolute inset-0 pointer-events-none">
-        {BACKGROUND_PARTICLES.map((particle) => (
-          <div
-            key={particle.id}
-            className="absolute w-2 h-2 bg-white/20 rounded-full animate-float"
-            style={{
-              left: `${particle.left}%`,
-              top: `${particle.top}%`,
-              animationDelay: `${particle.delay}s`,
-              animationDuration: `${particle.duration}s`
-            }}
-          />
-        ))}
-      </div>
-
-      <div className={`bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl w-full transition-all duration-1000 border border-white/50 relative z-10 ${
-        isLogin ? 'max-w-lg' : 'max-w-6xl'
-      } ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
+    <div className="min-h-screen relative overflow-hidden">
+      {/* Ultra-Premium Animated Background */}
+      <div className="absolute inset-0 bg-gradient-to-br from-slate-900 via-indigo-900 to-purple-900">
+        <div className="absolute inset-0 bg-black/20" />
         
-        {/* Enhanced Header */}
-        <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-700 text-white p-8 rounded-t-3xl text-center relative overflow-hidden">
-          {/* Header Background Animation */}
-          <div className="absolute inset-0 bg-gradient-to-r from-blue-500/20 to-purple-600/20 animate-pulse"></div>
-          
-          <div className="relative flex items-center justify-between">
-            <div className="flex items-center space-x-4">
-              <div className="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center border border-white/30 animate-float">
-                <span className="text-white text-2xl font-bold">G</span>
-              </div>
-              <div className="text-left">
-                <h1 className="text-3xl font-bold">GEC Vaishali</h1>
-                <p className="text-blue-100 text-lg">Hostel Management System</p>
-              </div>
-            </div>
-            
-            <div className="hidden md:flex flex-col text-right">
-              <span className="text-blue-100 text-sm">Current Time</span>
-              <span className="text-white font-bold">{currentTime}</span>
-            </div>
-          </div>
-          
-          <div className="mt-6 flex items-center justify-center space-x-4">
-            <div className="w-3 h-3 bg-green-400 rounded-full animate-pulse"></div>
-            <span className="text-blue-100 text-sm font-medium">System Online • Secure Connection</span>
-          </div>
+        {/* Floating Orbs */}
+        <div className="absolute inset-0">
+          {[...Array(6)].map((_, i) => (
+            <div
+              key={i}
+              className="absolute rounded-full animate-float-orb-enhanced opacity-30"
+              style={{
+                left: `${20 + i * 15}%`,
+                top: `${20 + i * 12}%`,
+                width: `${100 + i * 20}px`,
+                height: `${100 + i * 20}px`,
+                background: `linear-gradient(45deg, 
+                  ${i % 3 === 0 ? 'rgba(251, 191, 36, 0.3)' : i % 3 === 1 ? 'rgba(139, 69, 19, 0.3)' : 'rgba(99, 102, 241, 0.3)'}, 
+                  ${i % 3 === 0 ? 'rgba(245, 158, 11, 0.1)' : i % 3 === 1 ? 'rgba(180, 83, 9, 0.1)' : 'rgba(79, 70, 229, 0.1)'})`,
+                animationDelay: `${i * 2}s`,
+                animationDuration: `${8 + i * 2}s`
+              }}
+            />
+          ))}
         </div>
 
-        {/* Enhanced Auth Form */}
-        <div className="p-8 lg:p-12">
-          {/* Animated Error and Success Messages */}
-          {error && (
-            <div className={`mb-6 p-4 bg-red-50 border-l-4 border-red-400 text-red-700 rounded-r-2xl transform transition-all duration-500 ${
-              error ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-4'
-            }`}>
-              <div className="flex items-center">
-                <span className="text-red-500 mr-3 text-xl animate-bounce">❌</span>
-                <div>
-                  <p className="font-semibold">Error</p>
-                  <p className="text-sm">{error}</p>
-                </div>
-              </div>
-            </div>
-          )}
-          
-          {success && (
-            <div className={`mb-6 p-4 bg-green-50 border-l-4 border-green-400 text-green-700 rounded-r-2xl transform transition-all duration-500 ${
-              success ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-4'
-            }`}>
-              <div className="flex items-center">
-                <span className="text-green-500 mr-3 text-xl animate-bounce">✅</span>
-                <div>
-                  <p className="font-semibold">Success</p>
-                  <p className="text-sm">{success}</p>
-                </div>
-              </div>
-            </div>
-          )}
+        {/* Interactive Mouse Glow */}
+        <div 
+          className="absolute w-[500px] h-[500px] rounded-full bg-gradient-to-r from-amber-400/10 to-orange-300/10 blur-3xl transition-all duration-1000 pointer-events-none"
+          style={{
+            left: mousePosition.x - 250,
+            top: mousePosition.y - 250,
+          }}
+        />
+      </div>
 
-          {/* Enhanced Toggle Buttons */}
-          <div className="flex mb-8 bg-gray-100 rounded-2xl p-2 max-w-md mx-auto shadow-inner">
-            <button
-              onClick={() => {
-                setIsLogin(true);
-                setError('');
-                setSuccess('');
-              }}
-              className={`flex-1 py-3 px-6 rounded-xl text-sm font-bold transition-all duration-300 ${
-                isLogin
-                  ? 'bg-white text-blue-600 shadow-lg transform scale-105'
-                  : 'text-gray-600 hover:text-blue-600 hover:bg-white/50'
-              }`}
-            >
-              <span className="flex items-center justify-center space-x-2">
-                <span>🔐</span>
-                <span>Login</span>
-              </span>
-            </button>
-            <button
-              onClick={() => {
-                setIsLogin(false);
-                setError('');
-                setSuccess('');
-              }}
-              className={`flex-1 py-3 px-6 rounded-xl text-sm font-bold transition-all duration-300 ${
-                !isLogin
-                  ? 'bg-white text-blue-600 shadow-lg transform scale-105'
-                  : 'text-gray-600 hover:text-blue-600 hover:bg-white/50'
-              }`}
-            >
-              <span className="flex items-center justify-center space-x-2">
-                <span>📝</span>
-                <span>Register</span>
-              </span>
-            </button>
+      {/* Main Content */}
+      <div className="relative z-10 min-h-screen flex items-center justify-center p-4">
+        <div 
+          className={`
+            relative bg-white/5 backdrop-blur-3xl border border-white/20 rounded-3xl shadow-2xl
+            transition-all duration-1000 transform overflow-hidden
+            ${isLoaded ? 'translate-y-0 opacity-100 scale-100' : 'translate-y-10 opacity-0 scale-95'}
+            ${showForgotPassword ? 'w-full max-w-lg' : isLogin ? 'w-full max-w-lg' : 'w-full max-w-7xl'}
+          `}
+        >
+          {/* Premium Header */}
+          <div className="relative overflow-hidden bg-gradient-to-r from-amber-500/90 via-orange-400/90 to-amber-500/90 backdrop-blur-xl p-10 text-center">
+            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent -skew-x-12 animate-shine-continuous" />
+            
+            <div className="relative z-10">
+              <div className="w-24 h-24 bg-white/20 backdrop-blur-sm rounded-3xl flex items-center justify-center mx-auto mb-6 animate-bounce-luxury shadow-2xl">
+                <span className="text-white text-4xl font-bold drop-shadow-lg">🏛️</span>
+              </div>
+              <h1 className="text-4xl font-black text-white mb-3 animate-fade-in-up tracking-tight">
+                GEC Vaishali
+              </h1>
+              <p className="text-amber-100 font-semibold tracking-[0.15em] animate-fade-in-up delay-200 text-lg">
+                {showForgotPassword ? 'Password Recovery Portal' : 'Premium Authentication Portal'}
+              </p>
+              <div className="mt-6 flex justify-center space-x-2">
+                <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+                <div className="w-2 h-2 bg-blue-400 rounded-full animate-pulse" style={{ animationDelay: '0.5s' }}></div>
+                <div className="w-2 h-2 bg-purple-400 rounded-full animate-pulse" style={{ animationDelay: '1s' }}></div>
+              </div>
+            </div>
           </div>
 
-          {/* User Type Selection - Only for Login */}
-          {isLogin && (
-            <div className="mb-8 max-w-md mx-auto">
-              <label className="block text-sm font-bold text-gray-700 mb-3 flex items-center">
-                <span className="mr-2">👤</span>
-                User Type
-              </label>
-              <div className="relative">
-                <select
-                  name="userType"
-                  value={userType}
-                  onChange={(e) => {
-                    setUserType(e.target.value);
-                    handleInputChange(e);
-                  }}
-                  className="w-full p-4 pl-12 bg-white border-2 border-gray-200 rounded-2xl focus:outline-none focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 transition-all duration-300 appearance-none cursor-pointer hover:border-blue-300"
-                >
-                  <option value="student">🎓 Student</option>
-                  <option value="admin">⚡ Administrator</option>
-                  <option value="warden">🛡️ Hostel Warden</option>
-                </select>
-                <div className="absolute left-4 top-4 text-gray-400 pointer-events-none">
-                  {userType === 'student' ? '🎓' : userType === 'admin' ? '⚡' : '🛡️'}
-                </div>
-                <div className="absolute right-4 top-4 text-gray-400 pointer-events-none">
-                  <span>▼</span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Registration Notice for Non-Students */}
-          {!isLogin && (
-            <div className="mb-8 max-w-2xl mx-auto">
-              <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-blue-200 rounded-3xl p-6 shadow-lg">
+          {/* Form Container */}
+          <div className="p-10 lg:p-12">
+            {/* Status Messages */}
+            {error && (
+              <div className="mb-8 p-5 bg-red-500/10 border border-red-500/30 rounded-2xl backdrop-blur-sm animate-shake-enhanced">
                 <div className="flex items-center">
-                  <div className="w-12 h-12 bg-blue-500 rounded-2xl flex items-center justify-center mr-4 animate-bounce-slow">
-                    <span className="text-white text-xl">ℹ️</span>
-                  </div>
+                  <div className="text-3xl mr-4 animate-pulse">⚠️</div>
                   <div>
-                    <h4 className="text-blue-800 font-bold text-lg">Student Registration Only</h4>
-                    <p className="text-blue-700 text-sm mt-1 leading-relaxed">
-                      Only students can register through this portal. Admin and Warden accounts are created by administrators for security purposes.
-                    </p>
+                    <h4 className="text-red-300 font-bold mb-1">Error</h4>
+                    <span className="text-red-200 font-medium">{error}</span>
                   </div>
                 </div>
               </div>
-            </div>
-          )}
+            )}
+            
+            {success && (
+              <div className="mb-8 p-5 bg-green-500/10 border border-green-500/30 rounded-2xl backdrop-blur-sm animate-pulse-success-enhanced">
+                <div className="flex items-center">
+                  <div className="text-3xl mr-4 animate-bounce">✅</div>
+                  <div>
+                    <h4 className="text-green-300 font-bold mb-1">Success!</h4>
+                    <span className="text-green-200 font-medium">{success}</span>
+                  </div>
+                </div>
+              </div>
+            )}
 
-          {/* Enhanced Login Form */}
-          {isLogin ? (
-            <div className="max-w-md mx-auto">
-              <form onSubmit={handleLogin} className="space-y-6">
-                <div className="space-y-6">
-                  <div className="relative">
-                    <label className="block text-sm font-bold text-gray-700 mb-3 flex items-center">
+            {/* FORGOT PASSWORD FORM */}
+            {showForgotPassword ? (
+              <div className="max-w-md mx-auto animate-fade-in-up">
+                <div className="text-center mb-8">
+                  <div className="w-20 h-20 bg-gradient-to-r from-blue-500/20 to-purple-500/20 backdrop-blur-xl rounded-3xl flex items-center justify-center mx-auto mb-6 border border-white/20">
+                    <span className="text-4xl">🔑</span>
+                  </div>
+                  <h2 className="text-3xl font-bold text-white mb-3">Forgot Password?</h2>
+                  <p className="text-white/70 leading-relaxed">
+                    Enter your email address and we'll send you a link to reset your password.
+                  </p>
+                </div>
+
+                <form onSubmit={handleForgotPassword} className="space-y-8">
+                  <div className="group">
+                    <label className="block text-sm font-bold text-white/90 mb-3 flex items-center">
                       <span className="mr-2">📧</span>
-                      {userType === 'student' ? 'Registration Number / Email' : 'Employee ID / Email'}
+                      Email Address
                     </label>
-                    <input
-                      type="text"
-                      name="identifier"
-                      value={loginData.identifier}
-                      onChange={handleInputChange}
-                      placeholder={
-                        userType === 'student' 
-                          ? 'Enter registration number or email' 
-                          : 'Enter employee ID or email'
-                      }
-                      className="w-full p-4 pl-12 bg-white border-2 border-gray-200 rounded-2xl focus:outline-none focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 transition-all duration-300 hover:border-blue-300"
-                      required
-                    />
-                    <div className="absolute left-4 top-12 text-gray-400 pointer-events-none">
-                      {userType === 'student' ? '🎓' : '🆔'}
+                    <div className="relative">
+                      <input
+                        type="email"
+                        value={forgotPasswordEmail}
+                        onChange={(e) => setForgotPasswordEmail(e.target.value)}
+                        placeholder="Enter your registered email"
+                        className="w-full p-5 bg-white/10 backdrop-blur-xl border border-white/30 rounded-2xl text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400/50 transition-all duration-500 group-hover:bg-white/15 font-medium text-lg"
+                        required
+                      />
+                      <div className="absolute right-4 top-1/2 transform -translate-y-1/2 text-white/40">
+                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207" />
+                        </svg>
+                      </div>
                     </div>
                   </div>
-                  
-                  <div className="relative">
-                    <label className="block text-sm font-bold text-gray-700 mb-3 flex items-center">
-                      <span className="mr-2">🔒</span>
-                      Password
-                    </label>
-                    <input
-                      type="password"
-                      name="password"
-                      value={loginData.password}
-                      onChange={handleInputChange}
-                      placeholder="Enter your password"
-                      className="w-full p-4 pl-12 bg-white border-2 border-gray-200 rounded-2xl focus:outline-none focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 transition-all duration-300 hover:border-blue-300"
-                      required
-                    />
-                    <div className="absolute left-4 top-12 text-gray-400 pointer-events-none">🔒</div>
-                  </div>
-                </div>
-                
-                <div className="flex items-center justify-between">
-                  <label className="flex items-center cursor-pointer group">
-                    <input 
-                      type="checkbox" 
-                      className="sr-only"
-                    />
-                    <div className="w-5 h-5 bg-white border-2 border-gray-300 rounded-md group-hover:border-blue-400 transition-colors duration-300 flex items-center justify-center">
-                      <span className="text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300">✓</span>
-                    </div>
-                    <span className="ml-3 text-sm text-gray-600 group-hover:text-blue-600 transition-colors duration-300">Remember me</span>
-                  </label>
-                  <a href="#" className="text-sm text-blue-600 hover:text-blue-800 font-semibold hover:underline transition-colors duration-300">
-                    Forgot password?
-                  </a>
-                </div>
-                
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white py-4 rounded-2xl transition-all duration-300 font-bold text-lg disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-105 shadow-lg hover:shadow-xl"
-                >
-                  {loading ? (
-                    <span className="flex items-center justify-center space-x-2">
-                      <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                      <span>Logging in...</span>
-                    </span>
-                  ) : (
-                    <span className="flex items-center justify-center space-x-2">
-                      <span>🚀</span>
-                      <span>Login</span>
-                    </span>
-                  )}
-                </button>
-              </form>
 
-              {/* Enhanced Admin/Warden Contact Info */}
-              {(userType === 'admin' || userType === 'warden') && (
-                <div className="mt-8 p-6 bg-gradient-to-r from-yellow-50 to-orange-50 border-2 border-yellow-200 rounded-3xl shadow-lg">
+                  <div className="space-y-4">
+                    <button
+                      type="submit"
+                      disabled={resetLoading}
+                      className="group relative w-full bg-gradient-to-r from-blue-500 via-purple-500 to-blue-500 text-white py-5 rounded-2xl font-black text-xl transition-all duration-700 hover:shadow-2xl hover:shadow-blue-500/30 disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden"
+                    >
+                      <span className="relative z-10 flex items-center justify-center">
+                        {resetLoading ? (
+                          <>
+                            <div className="w-7 h-7 border-3 border-white/30 border-t-white rounded-full animate-spin mr-4" />
+                            Sending Reset Link...
+                          </>
+                        ) : (
+                          <>
+                            Send Reset Link
+                            <svg className="ml-3 w-6 h-6 transition-transform duration-500 group-hover:translate-x-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                            </svg>
+                          </>
+                        )}
+                      </span>
+                      <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -skew-x-12 translate-x-[-100%] group-hover:translate-x-[200%] transition-transform duration-1200" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowForgotPassword(false);
+                        setForgotPasswordEmail('');
+                        setError('');
+                        setSuccess('');
+                      }}
+                      className="group relative w-full border-2 border-white/30 text-white py-4 rounded-2xl font-bold text-lg tracking-wide backdrop-blur-xl transition-all duration-500 hover:border-amber-400/60 hover:bg-white/10"
+                    >
+                      <span className="relative z-10 flex items-center justify-center">
+                        <svg className="mr-3 w-5 h-5 transition-transform duration-500 group-hover:-translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                        </svg>
+                        Back to Login
+                      </span>
+                    </button>
+                  </div>
+                </form>
+
+                <div className="mt-8 p-6 bg-blue-500/10 border border-blue-400/30 rounded-2xl backdrop-blur-xl">
                   <div className="flex items-start">
-                    <div className="w-12 h-12 bg-yellow-500 rounded-2xl flex items-center justify-center mr-4 animate-bounce-slow flex-shrink-0">
-                      <span className="text-white text-xl">⚠️</span>
-                    </div>
+                    <div className="text-blue-400 mr-4 text-2xl">💡</div>
                     <div>
-                      <h4 className="text-yellow-800 font-bold text-lg">Need Account Access?</h4>
-                      <p className="text-yellow-700 text-sm mt-2 leading-relaxed">
-                        {userType === 'admin' 
-                          ? 'Contact the system administrator to get your admin credentials.'
-                          : 'Contact the administrator to get your warden credentials.'
-                        }
-                      </p>
-                      <div className="mt-4 space-y-2">
-                        <div className="flex items-center text-yellow-700 text-sm">
-                          <span className="mr-2">📞</span>
-                          <span className="font-semibold">Phone: 06229-297002</span>
-                        </div>
-                        <div className="flex items-center text-yellow-700 text-sm">
-                          <span className="mr-2">📧</span>
-                          <span className="font-semibold">Email: principalgecvaishali@gmail.com</span>
+                      <h4 className="text-blue-300 font-bold mb-2">Reset Instructions</h4>
+                      <ul className="text-blue-200 text-sm space-y-1 leading-relaxed">
+                        <li>• Check your email for the reset link</li>
+                        <li>• Link expires in 30 minutes</li>
+                        <li>• Check spam folder if not found</li>
+                        <li>• Contact admin if issues persist</li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <>
+                {/* Toggle Buttons */}
+                <div className="flex mb-10 bg-white/5 backdrop-blur-xl rounded-3xl p-2 max-w-md mx-auto border border-white/20 shadow-2xl">
+                  <button
+                    onClick={() => {
+                      setIsLogin(true);
+                      setError('');
+                      setSuccess('');
+                    }}
+                    className={`
+                      flex-1 py-4 px-8 rounded-2xl text-sm font-bold transition-all duration-500 relative overflow-hidden
+                      ${isLogin
+                        ? 'bg-white/20 text-white shadow-2xl backdrop-blur-sm border border-white/40'
+                        : 'text-white/60 hover:text-white/80 hover:bg-white/5'
+                      }
+                    `}
+                  >
+                    <span className="relative z-10">Login</span>
+                    {isLogin && <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-pulse" />}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setIsLogin(false);
+                      setError('');
+                      setSuccess('');
+                    }}
+                    className={`
+                      flex-1 py-4 px-8 rounded-2xl text-sm font-bold transition-all duration-500 relative overflow-hidden
+                      ${!isLogin
+                        ? 'bg-white/20 text-white shadow-2xl backdrop-blur-sm border border-white/40'
+                        : 'text-white/60 hover:text-white/80 hover:bg-white/5'
+                      }
+                    `}
+                  >
+                    <span className="relative z-10">Register</span>
+                    {!isLogin && <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-pulse" />}
+                  </button>
+                </div>
+
+                {/* User Type Selection */}
+                {isLogin && (
+                  <div className="mb-10 max-w-md mx-auto animate-fade-in-up">
+                    <label className="block text-sm font-bold text-white/90 mb-4 flex items-center">
+                      <span className="mr-2">👤</span>
+                      Select User Type
+                    </label>
+                    <div className="relative group">
+                      <select
+                        name="userType"
+                        value={userType}
+                        onChange={(e) => {
+                          setUserType(e.target.value);
+                          handleInputChange(e);
+                        }}
+                        className="w-full p-5 bg-white/10 backdrop-blur-xl border border-white/30 rounded-2xl text-white focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400/50 transition-all duration-500 appearance-none group-hover:bg-white/15 font-medium"
+                      >
+                        <option value="student" className="bg-slate-800 text-white">🎓 Student</option>
+                        <option value="admin" className="bg-slate-800 text-white">👨‍💼 Administrator</option>
+                        <option value="warden" className="bg-slate-800 text-white">🏠 Hostel Warden</option>
+                      </select>
+                      <div className="absolute right-5 top-1/2 transform -translate-y-1/2 pointer-events-none">
+                        <svg className="w-6 h-6 text-white/60 group-hover:text-white/80 transition-colors duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                        </svg>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Registration Notice */}
+                {!isLogin && (
+                  <div className="mb-10 max-w-2xl mx-auto animate-fade-in-up">
+                    <div className="bg-blue-500/10 border border-blue-400/40 rounded-3xl p-8 backdrop-blur-xl">
+                      <div className="flex items-start">
+                        <div className="text-blue-400 mr-6 text-4xl animate-bounce-slow">ℹ️</div>
+                        <div>
+                          <h4 className="text-blue-300 font-bold text-xl mb-3">Student Registration Portal</h4>
+                          <p className="text-blue-200 leading-relaxed text-lg">
+                            This portal is exclusively designed for student registrations. Administrative and warden accounts 
+                            are provisioned by system administrators through secure channels.
+                          </p>
                         </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              )}
-            </div>
-          ) : (
-            /* Enhanced Register Form - Only for Students */
-            <form onSubmit={handleRegister} className="space-y-8">
-              {/* Personal Information Section */}
-              <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-3xl p-8 border border-blue-200">
-                <h3 className="text-2xl font-bold text-gray-800 mb-6 text-center flex items-center justify-center">
-                  <span className="mr-3">👤</span>
-                  Personal Information
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  <div className="relative">
-                    <label className="block text-sm font-bold text-gray-700 mb-3">
-                      First Name *
-                    </label>
-                    <input
-                      type="text"
-                      name="firstName"
-                      value={formData.firstName}
-                      onChange={handleInputChange}
-                      placeholder="Enter first name"
-                      className="w-full p-4 bg-white border-2 border-gray-200 rounded-2xl focus:outline-none focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 transition-all duration-300 hover:border-blue-300"
-                      required
-                    />
-                  </div>
-                  <div className="relative">
-                    <label className="block text-sm font-bold text-gray-700 mb-3">
-                      Last Name *
-                    </label>
-                    <input
-                      type="text"
-                      name="lastName"
-                      value={formData.lastName}
-                      onChange={handleInputChange}
-                      placeholder="Enter last name"
-                      className="w-full p-4 bg-white border-2 border-gray-200 rounded-2xl focus:outline-none focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 transition-all duration-300 hover:border-blue-300"
-                      required
-                    />
-                  </div>
-                  <div className="relative md:col-span-2 lg:col-span-1">
-                    <label className="block text-sm font-bold text-gray-700 mb-3">
-                      Phone Number *
-                    </label>
-                    <input
-                      type="tel"
-                      name="phone"
-                      value={formData.phone}
-                      onChange={handleInputChange}
-                      placeholder="Enter phone number"
-                      className="w-full p-4 bg-white border-2 border-gray-200 rounded-2xl focus:outline-none focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 transition-all duration-300 hover:border-blue-300"
-                      required
-                    />
-                  </div>
-                </div>
-              </div>
+                )}
 
-              {/* Academic Information */}
-              <div className="bg-gradient-to-r from-emerald-50 to-green-50 rounded-3xl p-8 border border-emerald-200">
-                <h3 className="text-2xl font-bold text-gray-800 mb-6 text-center flex items-center justify-center">
-                  <span className="mr-3">🎓</span>
-                  Academic Information
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  <div className="relative md:col-span-2 lg:col-span-1">
-                    <label className="block text-sm font-bold text-gray-700 mb-3">
-                      Email Address *
-                    </label>
-                    <input
-                      type="email"
-                      name="email"
-                      value={formData.email}
-                      onChange={handleInputChange}
-                      placeholder="Enter your email"
-                      className="w-full p-4 bg-white border-2 border-gray-200 rounded-2xl focus:outline-none focus:ring-4 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all duration-300 hover:border-emerald-300"
-                      required
-                    />
-                  </div>
-                  <div className="relative">
-                    <label className="block text-sm font-bold text-gray-700 mb-3">
-                      Registration Number *
-                    </label>
-                    <input
-                      type="text"
-                      name="registrationNumber"
-                      value={formData.registrationNumber}
-                      onChange={handleInputChange}
-                      placeholder="Enter registration number"
-                      className="w-full p-4 bg-white border-2 border-gray-200 rounded-2xl focus:outline-none focus:ring-4 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all duration-300 hover:border-emerald-300"
-                      required
-                    />
-                  </div>
-                  <div className="relative">
-                    <label className="block text-sm font-bold text-gray-700 mb-3">
-                      Branch *
-                    </label>
-                    <select
-                      name="branch"
-                      value={formData.branch}
-                      onChange={handleInputChange}
-                      className="w-full p-4 bg-white border-2 border-gray-200 rounded-2xl focus:outline-none focus:ring-4 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all duration-300 hover:border-emerald-300 appearance-none cursor-pointer"
-                      required
-                    >
-                      <option value="">Select Branch</option>
-                      <option value="cse">Computer Science & Engineering</option>
-                      <option value="ece">Electronics & Communication</option>
-                      <option value="ee">Electrical Engineering</option>
-                      <option value="me">Mechanical Engineering</option>
-                      <option value="ce">Civil Engineering</option>
-                      <option value="iot">Internet of Things</option>
-                    </select>
-                  </div>
-                  <div className="relative">
-                    <label className="block text-sm font-bold text-gray-700 mb-3">
-                      Year of Study *
-                    </label>
-                    <select
-                      name="yearOfStudy"
-                      value={formData.yearOfStudy}
-                      onChange={handleInputChange}
-                      className="w-full p-4 bg-white border-2 border-gray-200 rounded-2xl focus:outline-none focus:ring-4 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all duration-300 hover:border-emerald-300 appearance-none cursor-pointer"
-                      required
-                    >
-                      <option value="">Select Year</option>
-                      <option value="1">First Year</option>
-                      <option value="2">Second Year</option>
-                      <option value="3">Third Year</option>
-                      <option value="4">Fourth Year</option>
-                    </select>
-                  </div>
-                  <div className="relative">
-                    <label className="block text-sm font-bold text-gray-700 mb-3">
-                      Room Preference
-                    </label>
-                    <select
-                      name="roomPreference"
-                      value={formData.roomPreference}
-                      onChange={handleInputChange}
-                      className="w-full p-4 bg-white border-2 border-gray-200 rounded-2xl focus:outline-none focus:ring-4 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all duration-300 hover:border-emerald-300 appearance-none cursor-pointer"
-                    >
-                      <option value="single">Single Room</option>
-                      <option value="triple">Triple Room</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-              {/* Security Information */}
-              <div className="bg-gradient-to-r from-purple-50 to-pink-50 rounded-3xl p-8 border border-purple-200">
-                <h3 className="text-2xl font-bold text-gray-800 mb-6 text-center flex items-center justify-center">
-                  <span className="mr-3">🔒</span>
-                  Security Information
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  <div className="relative">
-                    <label className="block text-sm font-bold text-gray-700 mb-3">
-                      Password *
-                    </label>
-                    <input
-                      type="password"
-                      name="password"
-                      value={formData.password}
-                      onChange={handleInputChange}
-                      placeholder="Create password"
-                      className="w-full p-4 bg-white border-2 border-gray-200 rounded-2xl focus:outline-none focus:ring-4 focus:ring-purple-500/20 focus:border-purple-500 transition-all duration-300 hover:border-purple-300"
-                      required
-                    />
-                    {/* Password Strength Indicator */}
-                    {formData.password && (
-                      <div className="mt-2">
-                        <div className="flex items-center space-x-2">
-                          <div className="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
-                            <div 
-                              className={`h-full transition-all duration-500 ${getPasswordStrengthColor()}`}
-                              style={{ width: `${passwordStrength}%` }}
-                            ></div>
-                          </div>
-                          <span className={`text-xs font-bold ${
-                            passwordStrength < 25 ? 'text-red-500' :
-                            passwordStrength < 50 ? 'text-orange-500' :
-                            passwordStrength < 75 ? 'text-yellow-500' : 'text-green-500'
-                          }`}>
-                            {getPasswordStrengthText()}
+                {/* LOGIN FORM */}
+                {isLogin ? (
+                  <div className="max-w-md mx-auto animate-fade-in-up">
+                    <form onSubmit={handleLogin} className="space-y-8">
+                      <div className="group">
+                        <label className="block text-sm font-bold text-white/90 mb-3 flex items-center">
+                          <span className="mr-2">📧</span>
+                          {userType === 'student' ? 'Registration Number / Email' : 'Employee ID / Email'}
+                        </label>
+                        <div className="relative">
+                          <input
+                            type="text"
+                            name="identifier"
+                            value={loginData.identifier}
+                            onChange={handleInputChange}
+                            placeholder={
+                              userType === 'student' 
+                                ? 'Enter registration number or email' 
+                                : 'Enter employee ID or email'
+                            }
+                            className="w-full p-5 bg-white/10 backdrop-blur-xl border border-white/30 rounded-2xl text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400/50 transition-all duration-500 group-hover:bg-white/15 font-medium text-lg"
+                            required
+                          />
+                        </div>
+                      </div>
+                      
+                      {/* Login Password */}
+                      <div className="group">
+                        <label className="block text-sm font-bold text-white/90 mb-3 flex items-center">
+                          <span className="mr-2">🔒</span>
+                          Password
+                        </label>
+                        <div className="relative">
+                          <input
+                            type={showLoginPassword ? "text" : "password"}
+                            name="password"
+                            value={loginData.password}
+                            onChange={handleInputChange}
+                            placeholder="Enter your secure password"
+                            className="w-full p-5 pr-16 bg-white/10 backdrop-blur-xl border border-white/30 rounded-2xl text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400/50 transition-all duration-500 group-hover:bg-white/15 font-medium text-lg"
+                            required
+                          />
+                          <button
+                            type="button"
+                            onClick={toggleLoginPassword}
+                            className="absolute right-4 top-1/2 transform -translate-y-1/2 text-white/60 hover:text-white transition-all duration-300 p-2 rounded-xl hover:bg-white/10"
+                          >
+                            {showLoginPassword ? (
+                              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.878 9.878L3 3m6.878 6.878L21 21" />
+                              </svg>
+                            ) : (
+                              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                              </svg>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                      
+                      <div className="flex items-center justify-between">
+                        <label className="flex items-center group cursor-pointer">
+                          <input 
+                            type="checkbox" 
+                            className="w-5 h-5 rounded border-white/30 bg-white/10 text-amber-400 focus:ring-amber-400/50 focus:ring-offset-0 transition-all duration-300" 
+                          />
+                          <span className="ml-4 text-sm text-white/70 group-hover:text-white/90 transition-colors font-medium">Remember me</span>
+                        </label>
+                        
+                        {/* ENHANCED FORGOT PASSWORD LINK */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowForgotPassword(true);
+                            setError('');
+                            setSuccess('');
+                          }}
+                          className="group relative text-sm text-amber-300 hover:text-amber-200 transition-all duration-300 font-bold px-3 py-2 rounded-lg hover:bg-white/5"
+                        >
+                          <span className="flex items-center">
+                            🔑 Forgot password?
+                            <svg className="ml-1 w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                            </svg>
                           </span>
+                        </button>
+                      </div>
+                      
+                      <button
+                        type="submit"
+                        disabled={loading}
+                        className="group relative w-full bg-gradient-to-r from-amber-500 via-orange-400 to-amber-500 text-black py-5 rounded-2xl font-black text-xl transition-all duration-700 hover:shadow-2xl hover:shadow-amber-500/30 disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden"
+                      >
+                        <span className="relative z-10 flex items-center justify-center">
+                          {loading ? (
+                            <>
+                              <div className="w-7 h-7 border-3 border-black/30 border-t-black rounded-full animate-spin mr-4" />
+                              Authenticating...
+                            </>
+                          ) : (
+                            <>
+                              Login Securely
+                              <svg className="ml-3 w-6 h-6 transition-transform duration-500 group-hover:translate-x-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                              </svg>
+                            </>
+                          )}
+                        </span>
+                        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent -skew-x-12 translate-x-[-100%] group-hover:translate-x-[200%] transition-transform duration-1200" />
+                      </button>
+                    </form>
+
+                    {/* Admin/Warden Contact Info */}
+                    {(userType === 'admin' || userType === 'warden') && (
+                      <div className="mt-10 p-8 bg-yellow-500/10 border border-yellow-400/40 rounded-3xl backdrop-blur-xl animate-fade-in-up">
+                        <div className="flex items-start">
+                          <div className="text-yellow-400 mr-6 text-4xl animate-pulse">⚠️</div>
+                          <div>
+                            <h4 className="text-yellow-300 font-bold text-xl mb-3">Need Administrative Access?</h4>
+                            <p className="text-yellow-200 leading-relaxed mb-4 text-lg">
+                              {userType === 'admin' 
+                                ? 'Contact the system administrator to obtain your administrative credentials.'
+                                : 'Contact the administrator to receive your warden access credentials.'
+                              }
+                            </p>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-yellow-200">
+                              <div className="flex items-center bg-yellow-500/10 p-4 rounded-xl">
+                                <span className="mr-3 text-2xl">📞</span>
+                                <div>
+                                  <div className="font-bold">Phone</div>
+                                  <div className="text-sm">06229-297002</div>
+                                </div>
+                              </div>
+                              <div className="flex items-center bg-yellow-500/10 p-4 rounded-xl">
+                                <span className="mr-3 text-2xl">📧</span>
+                                <div>
+                                  <div className="font-bold">Email</div>
+                                  <div className="text-sm">principalgecvaishali@gmail.com</div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
                         </div>
                       </div>
                     )}
                   </div>
-                  <div className="relative">
-                    <label className="block text-sm font-bold text-gray-700 mb-3">
-                      Confirm Password *
-                    </label>
-                    <input
-                      type="password"
-                      name="confirmPassword"
-                      value={formData.confirmPassword}
-                      onChange={handleInputChange}
-                      placeholder="Confirm password"
-                      className={`w-full p-4 bg-white border-2 rounded-2xl focus:outline-none transition-all duration-300 ${
-                        formData.confirmPassword && formData.password !== formData.confirmPassword
-                          ? 'border-red-500 focus:ring-4 focus:ring-red-500/20'
-                          : 'border-gray-200 focus:ring-4 focus:ring-purple-500/20 focus:border-purple-500 hover:border-purple-300'
-                      }`}
-                      required
-                    />
-                    {formData.confirmPassword && formData.password !== formData.confirmPassword && (
-                      <p className="mt-2 text-xs text-red-600 flex items-center">
-                        <span className="mr-1">❌</span>
-                        Passwords don't match
-                      </p>
-                    )}
-                  </div>
-                  <div className="md:col-span-2 lg:col-span-1 flex items-end">
-                    <div className="w-full">
-                      <div className="flex items-center h-12">
+                ) : (
+                  /* COMPLETE REGISTRATION FORM */
+                  <form onSubmit={handleRegister} className="space-y-10 animate-fade-in-up">
+                    {/* Personal Information */}
+                    <div className="space-y-8">
+                      <div className="flex items-center mb-8">
+                        <div className="flex-1 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent" />
+                        <h3 className="px-8 text-2xl font-bold text-white flex items-center">
+                          <span className="mr-3 text-3xl">👤</span>
+                          Personal Information
+                        </h3>
+                        <div className="flex-1 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent" />
+                      </div>
+                      
+                      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        {[
+                          { name: 'firstName', label: 'First Name', type: 'text', placeholder: 'Enter your first name', required: true, icon: '👤' },
+                          { name: 'lastName', label: 'Last Name', type: 'text', placeholder: 'Enter your last name', required: true, icon: '👤' },
+                          { name: 'phone', label: 'Phone Number', type: 'tel', placeholder: 'Enter your phone number', required: true, icon: '📱' }
+                        ].map((field) => (
+                          <div key={field.name} className="group">
+                            <label className="block text-sm font-bold text-white/90 mb-3 flex items-center">
+                              <span className="mr-2">{field.icon}</span>
+                              {field.label} {field.required && <span className="text-amber-400 ml-1">*</span>}
+                            </label>
+                            <div className="relative">
+                              <input
+                                type={field.type}
+                                name={field.name}
+                                value={formData[field.name as keyof FormData]}
+                                onChange={handleInputChange}
+                                placeholder={field.placeholder}
+                                className="w-full p-5 bg-white/10 backdrop-blur-xl border border-white/30 rounded-2xl text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400/50 transition-all duration-500 group-hover:bg-white/15 font-medium text-lg"
+                                required={field.required}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Academic Information */}
+                    <div className="space-y-8">
+                      <div className="flex items-center mb-8">
+                        <div className="flex-1 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent" />
+                        <h3 className="px-8 text-2xl font-bold text-white flex items-center">
+                          <span className="mr-3 text-3xl">🎓</span>
+                          Academic Information
+                        </h3>
+                        <div className="flex-1 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent" />
+                      </div>
+                      
+                      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        <div className="group">
+                          <label className="block text-sm font-bold text-white/90 mb-3 flex items-center">
+                            <span className="mr-2">📧</span>
+                            Email Address <span className="text-amber-400 ml-1">*</span>
+                          </label>
+                          <input
+                            type="email"
+                            name="email"
+                            value={formData.email}
+                            onChange={handleInputChange}
+                            placeholder="Enter your academic email"
+                            className="w-full p-5 bg-white/10 backdrop-blur-xl border border-white/30 rounded-2xl text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400/50 transition-all duration-500 group-hover:bg-white/15 font-medium text-lg"
+                            required
+                          />
+                        </div>
+                        
+                        <div className="group">
+                          <label className="block text-sm font-bold text-white/90 mb-3 flex items-center">
+                            <span className="mr-2">🆔</span>
+                            Registration Number <span className="text-amber-400 ml-1">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            name="registrationNumber"
+                            value={formData.registrationNumber}
+                            onChange={handleInputChange}
+                            placeholder="Enter your registration number"
+                            className="w-full p-5 bg-white/10 backdrop-blur-xl border border-white/30 rounded-2xl text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400/50 transition-all duration-500 group-hover:bg-white/15 font-medium text-lg"
+                            required
+                          />
+                        </div>
+
+                        {/* Branch Dropdown */}
+                        <div className="group">
+                          <label className="block text-sm font-bold text-white/90 mb-3 flex items-center">
+                            <span className="mr-2">🏛️</span>
+                            Branch <span className="text-amber-400 ml-1">*</span>
+                          </label>
+                          <div className="relative">
+                            <select
+                              name="branch"
+                              value={formData.branch}
+                              onChange={handleInputChange}
+                              className="w-full p-5 bg-white/10 backdrop-blur-xl border border-white/30 rounded-2xl text-white focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400/50 transition-all duration-500 group-hover:bg-white/15 appearance-none font-medium text-lg"
+                              required
+                            >
+                              <option value="" className="bg-slate-800 text-white">Select Your Branch</option>
+                              <option value="cse" className="bg-slate-800 text-white">Computer Science & Engineering</option>
+                              <option value="ece" className="bg-slate-800 text-white">Electronics & Communication</option>
+                              <option value="ee" className="bg-slate-800 text-white">Electrical Engineering</option>
+                              <option value="me" className="bg-slate-800 text-white">Mechanical Engineering</option>
+                              <option value="ce" className="bg-slate-800 text-white">Civil Engineering</option>
+                              <option value="iot" className="bg-slate-800 text-white">Internet of Things</option>
+                            </select>
+                            <div className="absolute right-5 top-1/2 transform -translate-y-1/2 pointer-events-none">
+                              <svg className="w-6 h-6 text-white/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                              </svg>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Year of Study */}
+                        <div className="group">
+                          <label className="block text-sm font-bold text-white/90 mb-3 flex items-center">
+                            <span className="mr-2">📚</span>
+                            Year of Study <span className="text-amber-400 ml-1">*</span>
+                          </label>
+                          <div className="relative">
+                            <select
+                              name="yearOfStudy"
+                              value={formData.yearOfStudy}
+                              onChange={handleInputChange}
+                              className="w-full p-5 bg-white/10 backdrop-blur-xl border border-white/30 rounded-2xl text-white focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400/50 transition-all duration-500 group-hover:bg-white/15 appearance-none font-medium text-lg"
+                              required
+                            >
+                              <option value="" className="bg-slate-800 text-white">Select Academic Year</option>
+                              <option value="1" className="bg-slate-800 text-white">First Year</option>
+                              <option value="2" className="bg-slate-800 text-white">Second Year</option>
+                              <option value="3" className="bg-slate-800 text-white">Third Year</option>
+                              <option value="4" className="bg-slate-800 text-white">Fourth Year</option>
+                            </select>
+                            <div className="absolute right-5 top-1/2 transform -translate-y-1/2 pointer-events-none">
+                              <svg className="w-6 h-6 text-white/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                              </svg>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Room Preference */}
+                        <div className="group">
+                          <label className="block text-sm font-bold text-white/90 mb-3 flex items-center">
+                            <span className="mr-2">🏠</span>
+                            Room Preference
+                          </label>
+                          <div className="relative">
+                            <select
+                              name="roomPreference"
+                              value={formData.roomPreference}
+                              onChange={handleInputChange}
+                              className="w-full p-5 bg-white/10 backdrop-blur-xl border border-white/30 rounded-2xl text-white focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400/50 transition-all duration-500 group-hover:bg-white/15 appearance-none font-medium text-lg"
+                            >
+                              <option value="single" className="bg-slate-800 text-white">Single Room (Premium)</option>
+                              <option value="triple" className="bg-slate-800 text-white">Triple Room (Standard)</option>
+                            </select>
+                            <div className="absolute right-5 top-1/2 transform -translate-y-1/2 pointer-events-none">
+                              <svg className="w-6 h-6 text-white/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                              </svg>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Hostel Information Section */}
+                    <div className="space-y-8">
+                      <div className="flex items-center mb-8">
+                        <div className="flex-1 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent" />
+                        <h3 className="px-8 text-2xl font-bold text-white flex items-center">
+                          <span className="mr-3 text-3xl">🏢</span>
+                          Hostel Information
+                        </h3>
+                        <div className="flex-1 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent" />
+                      </div>
+                      
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        {/* Room Number Field */}
+                        <div className="group">
+                          <label className="block text-sm font-bold text-white/90 mb-3 flex items-center">
+                            <span className="mr-2">🏠</span>
+                            Room Number <span className="text-amber-400 ml-1">*</span>
+                          </label>
+                          <div className="relative">
+                            <input
+                              type="text"
+                              name="roomNumber"
+                              value={formData.roomNumber}
+                              onChange={handleInputChange}
+                              placeholder="Enter your room number (e.g., A-201, B-105)"
+                              className="w-full p-5 bg-white/10 backdrop-blur-xl border border-white/30 rounded-2xl text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400/50 transition-all duration-500 group-hover:bg-white/15 font-medium text-lg"
+                              required
+                            />
+                            <div className="absolute right-4 top-1/2 transform -translate-y-1/2 text-white/40">
+                              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                              </svg>
+                            </div>
+                          </div>
+                          <p className="text-xs text-white/60 mt-2 ml-1">
+                            💡 Format: Block-Room (e.g., A-201, B-105, C-303)
+                          </p>
+                        </div>
+
+                        {/* Room Status Display */}
+                        <div className="group">
+                          <label className="block text-sm font-bold text-white/90 mb-3 flex items-center">
+                            <span className="mr-2">📊</span>
+                            Room Status
+                          </label>
+                          <div className="p-5 bg-white/5 backdrop-blur-xl border border-white/20 rounded-2xl text-white font-medium text-lg">
+                            <div className="flex items-center justify-between">
+                              <span>Room Availability</span>
+                              <div className="flex items-center">
+                                <div className="w-3 h-3 bg-green-400 rounded-full animate-pulse mr-2"></div>
+                                <span className="text-green-300 text-sm font-bold">Available</span>
+                              </div>
+                            </div>
+                            <p className="text-xs text-white/60 mt-2">
+                              Room will be verified during allocation process
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Security Information */}
+                    <div className="space-y-8">
+                      <div className="flex items-center mb-8">
+                        <div className="flex-1 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent" />
+                        <h3 className="px-8 text-2xl font-bold text-white flex items-center">
+                          <span className="mr-3 text-3xl">🔐</span>
+                          Security Information
+                        </h3>
+                        <div className="flex-1 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent" />
+                      </div>
+                      
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        {/* Register Password */}
+                        <div className="group">
+                          <label className="block text-sm font-bold text-white/90 mb-3 flex items-center">
+                            <span className="mr-2">🔒</span>
+                            Password <span className="text-amber-400 ml-1">*</span>
+                          </label>
+                          <div className="relative">
+                            <input
+                              type={showRegisterPassword ? "text" : "password"}
+                              name="password"
+                              value={formData.password}
+                              onChange={handleInputChange}
+                              placeholder="Create a strong password"
+                              className="w-full p-5 pr-16 bg-white/10 backdrop-blur-xl border border-white/30 rounded-2xl text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400/50 transition-all duration-500 group-hover:bg-white/15 font-medium text-lg"
+                              required
+                            />
+                            <button
+                              type="button"
+                              onClick={toggleRegisterPassword}
+                              className="absolute right-4 top-1/2 transform -translate-y-1/2 text-white/60 hover:text-white transition-all duration-300 p-2 rounded-xl hover:bg-white/10"
+                            >
+                              {showRegisterPassword ? (
+                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.878 9.878L3 3m6.878 6.878L21 21" />
+                                </svg>
+                              ) : (
+                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                </svg>
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                        
+                        {/* Confirm Password */}
+                        <div className="group">
+                          <label className="block text-sm font-bold text-white/90 mb-3 flex items-center">
+                            <span className="mr-2">🔐</span>
+                            Confirm Password <span className="text-amber-400 ml-1">*</span>
+                          </label>
+                          <div className="relative">
+                            <input
+                              type={showConfirmPassword ? "text" : "password"}
+                              name="confirmPassword"
+                              value={formData.confirmPassword}
+                              onChange={handleInputChange}
+                              placeholder="Confirm your password"
+                              className="w-full p-5 pr-16 bg-white/10 backdrop-blur-xl border border-white/30 rounded-2xl text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400/50 transition-all duration-500 group-hover:bg-white/15 font-medium text-lg"
+                              required
+                            />
+                            <button
+                              type="button"
+                              onClick={toggleConfirmPassword}
+                              className="absolute right-4 top-1/2 transform -translate-y-1/2 text-white/60 hover:text-white transition-all duration-300 p-2 rounded-xl hover:bg-white/10"
+                            >
+                              {showConfirmPassword ? (
+                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.878 9.878L3 3m6.878 6.878L21 21" />
+                                </svg>
+                              ) : (
+                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                </svg>
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      <div className="flex items-start space-x-4">
                         <input
                           type="checkbox"
-                          className="w-5 h-5 text-purple-600 bg-white border-2 border-gray-300 rounded focus:ring-purple-500 focus:ring-4 focus:ring-purple-500/20"
+                          className="w-6 h-6 rounded border-white/30 bg-white/10 text-amber-400 focus:ring-amber-400/50 focus:ring-offset-0 mt-1 transition-all duration-300"
                           required
                         />
-                        <span className="ml-3 text-sm text-gray-600">
-                          I agree to the <a href="#" className="text-purple-600 hover:underline font-semibold">Terms and Conditions</a>
+                        <span className="text-sm text-white/70 leading-relaxed">
+                          I agree to the{' '}
+                          <a href="#" className="text-amber-300 hover:text-amber-200 transition-colors font-bold underline decoration-dotted">
+                            Terms and Conditions
+                          </a>
+                          {' '}and{' '}
+                          <a href="#" className="text-amber-300 hover:text-amber-200 transition-colors font-bold underline decoration-dotted">
+                            Privacy Policy
+                          </a>
+                          {' '}of GEC Vaishali Hostel Management System. I confirm that the room number provided is accurate.
                         </span>
                       </div>
                     </div>
-                  </div>
-                </div>
-              </div>
 
-              {/* Enhanced Submit Button */}
-              <div className="flex justify-center pt-6">
-                <button
-                  type="submit"
-                  disabled={loading || passwordStrength < 75 || formData.password !== formData.confirmPassword}
-                  className="bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 text-white py-4 px-12 rounded-3xl transition-all duration-300 font-bold text-xl min-w-64 disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-105 shadow-2xl hover:shadow-3xl"
-                >
-                  {loading ? (
-                    <span className="flex items-center justify-center space-x-3">
-                      <div className="w-6 h-6 border-3 border-white border-t-transparent rounded-full animate-spin"></div>
-                      <span>Creating Account...</span>
-                    </span>
-                  ) : (
-                    <span className="flex items-center justify-center space-x-3">
-                      <span>🚀</span>
-                      <span>Create Account</span>
-                    </span>
-                  )}
-                </button>
-              </div>
-            </form>
-          )}
+                    {/* Submit Button */}
+                    <div className="flex justify-center pt-10">
+                      <button
+                        type="submit"
+                        disabled={loading}
+                        className="group relative bg-gradient-to-r from-amber-500 via-orange-400 to-amber-500 text-black py-6 px-16 rounded-2xl font-black text-xl transition-all duration-700 hover:shadow-2xl hover:shadow-amber-500/30 disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden"
+                      >
+                        <span className="relative z-10 flex items-center">
+                          {loading ? (
+                            <>
+                              <div className="w-7 h-7 border-3 border-black/30 border-t-black rounded-full animate-spin mr-4" />
+                              Creating Account...
+                            </>
+                          ) : (
+                            <>
+                              Create My Account
+                              <svg className="ml-4 w-7 h-7 transition-transform duration-500 group-hover:translate-x-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                              </svg>
+                            </>
+                          )}
+                        </span>
+                        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent -skew-x-12 translate-x-[-100%] group-hover:translate-x-[200%] transition-transform duration-1200" />
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </>
+            )}
 
-          {/* Enhanced Back to Home */}
-          <div className="mt-12 text-center">
-            <Link href="/" className="inline-flex items-center space-x-2 text-blue-600 hover:text-blue-800 font-semibold text-lg transition-colors duration-300 hover:underline">
-              <span>←</span>
-              <span>Back to Home</span>
-            </Link>
+            {/* Back to Home */}
+            <div className="mt-12 text-center animate-fade-in-up">
+              <Link 
+                href="/" 
+                className="inline-flex items-center text-white/70 hover:text-white transition-all duration-500 font-bold group text-lg"
+              >
+                <svg className="mr-3 w-6 h-6 transition-transform duration-500 group-hover:-translate-x-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                </svg>
+                Back to Home
+              </Link>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Custom CSS for Advanced Animations */}
+      {/* CSS Animations */}
       <style jsx>{`
-        @keyframes float {
-          0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-10px); }
+        @keyframes float-orb-enhanced {
+          0%, 100% { transform: translateY(0px) rotate(0deg) scale(1); }
+          25% { transform: translateY(-30px) rotate(90deg) scale(1.05); }
+          50% { transform: translateY(-15px) rotate(180deg) scale(0.95); }
+          75% { transform: translateY(-25px) rotate(270deg) scale(1.02); }
+        }
+        
+        @keyframes shine-continuous {
+          0% { transform: translateX(-100%) skewX(-12deg); }
+          100% { transform: translateX(200%) skewX(-12deg); }
+        }
+        
+        @keyframes bounce-luxury {
+          0%, 100% { transform: translateY(0) scale(1); }
+          50% { transform: translateY(-12px) scale(1.03); }
         }
         
         @keyframes bounce-slow {
-          0%, 100% { transform: translateY(0) scale(1); }
-          50% { transform: translateY(-5px) scale(1.05); }
+          0%, 100% { transform: translateY(0); }
+          50% { transform: translateY(-6px); }
         }
         
-        .animate-float { animation: float 3s ease-in-out infinite; }
-        .animate-bounce-slow { animation: bounce-slow 2s ease-in-out infinite; }
+        @keyframes shake-enhanced {
+          0%, 100% { transform: translateX(0) scale(1); }
+          25% { transform: translateX(-6px) scale(1.01); }
+          75% { transform: translateX(6px) scale(1.01); }
+        }
+        
+        @keyframes pulse-success-enhanced {
+          0%, 100% { transform: scale(1); box-shadow: 0 0 25px rgba(34, 197, 94, 0.25); }
+          50% { transform: scale(1.01); box-shadow: 0 0 40px rgba(34, 197, 94, 0.4); }
+        }
+        
+        @keyframes fade-in-up {
+          from { opacity: 0; transform: translateY(30px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-float-orb-enhanced { animation: float-orb-enhanced 10s ease-in-out infinite; }
+        .animate-shine-continuous { animation: shine-continuous 3s ease-in-out infinite; }
+        .animate-bounce-luxury { animation: bounce-luxury 2.5s ease-in-out infinite; }
+        .animate-bounce-slow { animation: bounce-slow 3.5s ease-in-out infinite; }
+        .animate-shake-enhanced { animation: shake-enhanced 0.5s ease-in-out; }
+        .animate-pulse-success-enhanced { animation: pulse-success-enhanced 1.8s ease-in-out infinite; }
+        .animate-fade-in-up { animation: fade-in-up 0.8s ease-out forwards; }
+        
+        .delay-200 { animation-delay: 200ms; }
+        .border-3 { border-width: 3px; }
       `}</style>
     </div>
   );

@@ -1,907 +1,703 @@
+"use client";
+import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 
 export default function Home() {
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [scrollY, setScrollY] = useState(0);
+  // ✅ FIXED: Hydration-safe time state
+  const [currentTime, setCurrentTime] = useState("");
+  const [isClient, setIsClient] = useState(false);
+  const heroRef = useRef<HTMLDivElement>(null);
+
+  
+  const particlesData = [
+    { left: 20, top: 30, delay: 1, duration: 6 },
+    { left: 70, top: 60, delay: 2, duration: 7 },
+    { left: 40, top: 80, delay: 0.5, duration: 8 },
+    { left: 90, top: 20, delay: 3, duration: 6.5 },
+    { left: 15, top: 70, delay: 1.5, duration: 7.5 },
+    { left: 60, top: 40, delay: 2.5, duration: 6.8 },
+    { left: 85, top: 85, delay: 0.8, duration: 7.2 },
+    { left: 35, top: 15, delay: 3.2, duration: 6.3 },
+    { left: 75, top: 55, delay: 1.8, duration: 8.1 },
+    { left: 25, top: 90, delay: 2.8, duration: 6.9 },
+    { left: 65, top: 25, delay: 0.3, duration: 7.8 },
+    { left: 10, top: 50, delay: 3.5, duration: 6.6 },
+    { left: 80, top: 75, delay: 1.2, duration: 7.4 },
+    { left: 45, top: 10, delay: 2.2, duration: 8.3 },
+    { left: 95, top: 65, delay: 0.7, duration: 6.7 },
+    { left: 30, top: 35, delay: 3.8, duration: 7.1 },
+    { left: 55, top: 95, delay: 1.4, duration: 6.4 },
+    { left: 5, top: 45, delay: 2.7, duration: 8.2 },
+    { left: 85, top: 15, delay: 0.9, duration: 7.6 },
+    { left: 50, top: 70, delay: 3.1, duration: 6.8 },
+    { left: 75, top: 30, delay: 1.7, duration: 7.3 },
+    { left: 20, top: 85, delay: 2.4, duration: 6.5 },
+    { left: 90, top: 50, delay: 0.6, duration: 8.4 },
+    { left: 40, top: 20, delay: 3.3, duration: 7.7 },
+    { left: 70, top: 90, delay: 1.9, duration: 6.2 },
+    { left: 15, top: 25, delay: 2.9, duration: 8.5 },
+    { left: 60, top: 80, delay: 0.4, duration: 7.9 },
+    { left: 95, top: 40, delay: 3.6, duration: 6.1 },
+    { left: 35, top: 60, delay: 1.3, duration: 7.5 },
+    { left: 25, top: 5, delay: 2.6, duration: 8.0 }
+  ];
+
+  useEffect(() => {
+    setIsLoaded(true);
+    setIsClient(true); // ✅ ADDED: Mark as client-rendered
+    
+    const handleScroll = () => {
+      setScrollY(window.scrollY);
+      const scrolled = window.scrollY;
+      const parallax = scrolled * 0.3;
+      if (heroRef.current) {
+        heroRef.current.style.transform = `translateY(${parallax}px)`;
+      }
+    };
+
+   // ✅ FIXED: Consistent time format
+    const updateTime = () => {
+      const now = new Date();
+      setCurrentTime(now.toLocaleTimeString('en-US', { hour12: false }));
+    };
+    updateTime();
+    const timer = setInterval(updateTime, 1000);
+
+    window.addEventListener("scroll", handleScroll);
+    
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      clearInterval(timer);
+    };
+  }, []);
+
   return (
-    <div className="min-h-screen">
-      {/* App Bar / Navigation */}
-      <nav className="bg-white shadow-lg fixed w-full top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center">
-              <h1 className="text-2xl font-bold text-blue-800">GEC Vaishali Hostel</h1>
+    <div className="min-h-screen overflow-x-hidden relative">
+      {/* Ultra-Premium Navigation */}
+      <nav className="fixed w-full top-0 z-50 transition-all duration-500">
+        <div className="absolute inset-0 bg-black/10 backdrop-blur-2xl border-b border-white/10" />
+        <div className="relative max-w-7xl mx-auto px-6">
+          <div className="flex justify-between items-center h-20">
+            <div className="flex items-center group cursor-pointer">
+              <div className="relative">
+                <div className="w-14 h-14 bg-gradient-to-br from-amber-400 via-orange-300 to-yellow-400 rounded-xl flex items-center justify-center shadow-2xl group-hover:shadow-amber-500/25 transition-all duration-500 group-hover:scale-110">
+                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -skew-x-12 translate-x-[-100%] group-hover:translate-x-[200%] transition-transform duration-1000" />
+                  <span className="text-black font-bold text-xl relative z-10">🏛️</span>
+                </div>
+                <div className="absolute -inset-2 bg-gradient-to-r from-amber-400/20 to-orange-300/20 rounded-xl blur opacity-0 group-hover:opacity-100 transition-all duration-500" />
+              </div>
+              <div className="ml-4">
+                <h1 className="text-2xl font-bold bg-gradient-to-r from-white via-amber-200 to-white bg-clip-text text-transparent">
+                  GEC Vaishali
+                </h1>
+                <p className="text-xs text-gray-300 font-medium tracking-wider uppercase">Hostel Excellence</p>
+              </div>
             </div>
-            <div className="flex space-x-6">
-              <a href="#home" className="text-black-700 hover:text-blue-800">Home</a>
-              <a href="#features" className="text-black-700 hover:text-blue-800">Features</a>
-              <a href="#about" className="text-black-700 hover:text-blue-800">About</a>
-              <a href="#notices" className="text-black-700 hover:text-blue-800">Notices</a>
-              <a href="#contact" className="text-black-700 hover:text-blue-800">Contact</a>
-              <Link href="/auth" className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
-                Login
+
+            <div className="hidden lg:flex items-center space-x-8">
+              {["Home", "Features", "About", "Notices", "Contact"].map((item, index) => (
+                <a
+                  key={item}
+                  href={`#${item.toLowerCase()}`}
+                  className="relative text-white/90 hover:text-white font-medium tracking-wide group transition-all duration-300"
+                  style={{ animationDelay: `${index * 100}ms` }}
+                >
+                  {item}
+                  <span className="absolute inset-x-0 -bottom-2 h-0.5 bg-gradient-to-r from-amber-400 to-orange-300 transform scale-x-0 group-hover:scale-x-100 transition-transform duration-500 origin-left" />
+                  <div className="absolute -inset-3 bg-white/5 rounded-lg opacity-0 group-hover:opacity-100 transition-all duration-300 -z-10" />
+                </a>
+              ))}
+              
+              <Link 
+                href="/auth" 
+                className="relative group overflow-hidden bg-gradient-to-r from-amber-400 via-orange-300 to-amber-400 text-black px-8 py-3 rounded-full font-bold tracking-wide transition-all duration-500 hover:shadow-2xl hover:shadow-amber-500/25 hover:scale-105"
+              >
+                <span className="relative z-10">Login</span>
+                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent -skew-x-12 translate-x-[-100%] group-hover:translate-x-[200%] transition-transform duration-700" />
               </Link>
             </div>
           </div>
         </div>
       </nav>
 
-      {/* Hero Section */}
+      {/* Award-Winning Hero Section */}
       <div 
-        id="home"
-        className="relative min-h-screen bg-cover bg-center bg-no-repeat flex items-center"
-        style={{
-          backgroundImage: `linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url('/college-image.jpg')`
-        }}
+        ref={heroRef}
+        className="relative min-h-screen flex items-center justify-center overflow-hidden"
       >
-        <div className="container mx-auto px-4 text-center text-white">
-          <h1 className="text-5xl md:text-7xl font-bold mb-6 m-6">
-            GEC Vaishali
-          </h1>
-          <h2 className="text-2xl md:text-4xl font-semibold mb-8">
-            Hostel Management System
-          </h2>
-          <p className="text-xl md:text-2xl mb-6 max-w-4xl mx-auto leading-relaxed">
-            A Centre of Innovation, Excellence & Academic Pursuit - Nestled on the historic lands 
-            of Mahavir and Buddha, Government Engineering College, Vaishali stands as a beacon of 
-            engineering education with profound social impact.
-          </p>
-          <p className="text-lg md:text-xl mb-8 max-w-3xl mx-auto">
-            Experience modern hostel facilities with comfortable accommodation for 300+ students, 
-            quality mess services, and comprehensive amenities designed for academic excellence.
-          </p>
-          <div className="space-x-4">
-            <Link href="/auth" className="bg-blue-600 text-white px-8 py-3 rounded-lg text-lg hover:bg-blue-700 inline-block">
-              Get Started
-            </Link>
-            <a href="#about" className="border-2 border-white text-white px-8 py-3 rounded-lg text-lg hover:bg-white hover:text-gray-900 inline-block">
-              Learn More
-            </a>
-          </div>
-        </div>
-      </div>
-
-      {/* Features Section */}
-<div id="features" className="py-24 bg-gradient-to-br from-gray-50 via-blue-50 to-indigo-50">
-  <div className="container mx-auto px-4 max-w-7xl">
-    {/* Section Header */}
-    <div className="text-center mb-20">
-      <div className="inline-flex items-center px-4 py-2 bg-blue-100 rounded-full text-blue-700 font-medium text-sm mb-6">
-        <span className="w-2 h-2 bg-blue-500 rounded-full mr-2 animate-pulse"></span>
-        Premium Hostel Facilities
-      </div>
-      <h2 className="text-5xl md:text-6xl font-bold text-gray-800 mb-6 leading-tight">
-        Modern Hostel
-        <span className="bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent"> Management</span>
-      </h2>
-      <p className="text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
-        Experience world-class hostel facilities with comprehensive amenities designed for student comfort and academic excellence.
-      </p>
-    </div>
-
-    {/* Features Grid */}
-    <div className="grid lg:grid-cols-3 md:grid-cols-2 gap-8">
-      {/* Room Allocation Card */}
-      <div className="group relative bg-white p-8 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-3 border border-gray-100 hover:border-blue-200">
-        <div className="absolute inset-0 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-        
-        <div className="relative">
-          <div className="flex items-center justify-between mb-6">
-            <div className="w-16 h-16 bg-gradient-to-br from-blue-100 to-blue-200 rounded-2xl flex items-center justify-center group-hover:from-blue-200 group-hover:to-blue-300 transition-all duration-300">
-              <span className="text-3xl">🏠</span>
-            </div>
-            <span className="text-xs font-bold text-blue-600 bg-blue-50 px-3 py-1 rounded-full group-hover:bg-blue-100">
-              300+ Capacity
-            </span>
-          </div>
-          
-          <h3 className="text-2xl font-bold mb-4 text-gray-800 group-hover:text-blue-700 transition-colors duration-300">
-            Smart Room Allocation
-          </h3>
-          <p className="text-gray-600 leading-relaxed group-hover:text-gray-700 transition-colors duration-300">
-            Advanced room allocation system with single, double, and triple sharing options. 
-            Capacity for 300+ students across separate boys' and girls' hostels with intelligent space management.
-          </p>
-          
-          <div className="mt-6 flex items-center text-blue-600 font-medium group-hover:text-blue-700">
-            <span className="text-sm">Learn More</span>
-            <svg className="w-4 h-4 ml-2 transform group-hover:translate-x-1 transition-transform" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clipRule="evenodd" />
-            </svg>
-          </div>
-        </div>
-      </div>
-
-      {/* Mess Management Card */}
-      <div className="group relative bg-white p-8 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-3 border border-gray-100 hover:border-green-200">
-        <div className="absolute inset-0 bg-gradient-to-br from-green-50 to-emerald-50 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-        
-        <div className="relative">
-          <div className="flex items-center justify-between mb-6">
-            <div className="w-16 h-16 bg-gradient-to-br from-green-100 to-green-200 rounded-2xl flex items-center justify-center group-hover:from-green-200 group-hover:to-green-300 transition-all duration-300">
-              <span className="text-3xl">🍽️</span>
-            </div>
-            <span className="text-xs font-bold text-green-600 bg-green-50 px-3 py-1 rounded-full group-hover:bg-green-100">
-              ₹57,250/year
-            </span>
-          </div>
-          
-          <h3 className="text-2xl font-bold mb-4 text-gray-800 group-hover:text-green-700 transition-colors duration-300">
-            Premium Mess Services
-          </h3>
-          <p className="text-gray-600 leading-relaxed group-hover:text-gray-700 transition-colors duration-300">
-            Quality meal services with breakfast, lunch, snacks, and dinner. 
-            Affordable hostel fees at ₹57,250 per year including all amenities and nutritious meals.
-          </p>
-          
-          <div className="mt-6 flex items-center text-green-600 font-medium group-hover:text-green-700">
-            <span className="text-sm">View Menu</span>
-            <svg className="w-4 h-4 ml-2 transform group-hover:translate-x-1 transition-transform" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clipRule="evenodd" />
-            </svg>
-          </div>
-        </div>
-      </div>
-
-      {/* Digital Services Card */}
-      <div className="group relative bg-white p-8 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-3 border border-gray-100 hover:border-purple-200">
-        <div className="absolute inset-0 bg-gradient-to-br from-purple-50 to-pink-50 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-        
-        <div className="relative">
-          <div className="flex items-center justify-between mb-6">
-            <div className="w-16 h-16 bg-gradient-to-br from-purple-100 to-purple-200 rounded-2xl flex items-center justify-center group-hover:from-purple-200 group-hover:to-purple-300 transition-all duration-300">
-              <span className="text-3xl">📱</span>
-            </div>
-            <span className="text-xs font-bold text-purple-600 bg-purple-50 px-3 py-1 rounded-full group-hover:bg-purple-100">
-              24/7 Access
-            </span>
-          </div>
-          
-          <h3 className="text-2xl font-bold mb-4 text-gray-800 group-hover:text-purple-700 transition-colors duration-300">
-            Digital Solutions
-          </h3>
-          <p className="text-gray-600 leading-relaxed group-hover:text-gray-700 transition-colors duration-300">
-            Online room booking, mess fee payment, complaint registration, 
-            and digital notice board for seamless hostel experience with 24/7 accessibility.
-          </p>
-          
-          <div className="mt-6 flex items-center text-purple-600 font-medium group-hover:text-purple-700">
-            <span className="text-sm">Explore Features</span>
-            <svg className="w-4 h-4 ml-2 transform group-hover:translate-x-1 transition-transform" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clipRule="evenodd" />
-            </svg>
-          </div>
-        </div>
-      </div>
-
-      {/* Medical Facility Card */}
-      <div className="group relative bg-white p-8 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-3 border border-gray-100 hover:border-red-200">
-        <div className="absolute inset-0 bg-gradient-to-br from-red-50 to-pink-50 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-        
-        <div className="relative">
-          <div className="flex items-center justify-between mb-6">
-            <div className="w-16 h-16 bg-gradient-to-br from-red-100 to-red-200 rounded-2xl flex items-center justify-center group-hover:from-red-200 group-hover:to-red-300 transition-all duration-300">
-              <span className="text-3xl">🏥</span>
-            </div>
-            <span className="text-xs font-bold text-red-600 bg-red-50 px-3 py-1 rounded-full group-hover:bg-red-100">
-              Emergency Care
-            </span>
-          </div>
-          
-          <h3 className="text-2xl font-bold mb-4 text-gray-800 group-hover:text-red-700 transition-colors duration-300">
-            Medical Support
-          </h3>
-          <p className="text-gray-600 leading-relaxed group-hover:text-gray-700 transition-colors duration-300">
-            On-campus medical facilities with qualified doctors available 
-            for consultation and emergency healthcare services ensuring student wellbeing.
-          </p>
-          
-          <div className="mt-6 flex items-center text-red-600 font-medium group-hover:text-red-700">
-            <span className="text-sm">Health Services</span>
-            <svg className="w-4 h-4 ml-2 transform group-hover:translate-x-1 transition-transform" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clipRule="evenodd" />
-            </svg>
-          </div>
-        </div>
-      </div>
-
-      {/* Sports & Recreation Card */}
-      <div className="group relative bg-white p-8 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-3 border border-gray-100 hover:border-orange-200">
-        <div className="absolute inset-0 bg-gradient-to-br from-orange-50 to-yellow-50 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-        
-        <div className="relative">
-          <div className="flex items-center justify-between mb-6">
-            <div className="w-16 h-16 bg-gradient-to-br from-orange-100 to-orange-200 rounded-2xl flex items-center justify-center group-hover:from-orange-200 group-hover:to-orange-300 transition-all duration-300">
-              <span className="text-3xl">🏃‍♂️</span>
-            </div>
-            <span className="text-xs font-bold text-orange-600 bg-orange-50 px-3 py-1 rounded-full group-hover:bg-orange-100">
-              Multi Sports
-            </span>
-          </div>
-          
-          <h3 className="text-2xl font-bold mb-4 text-gray-800 group-hover:text-orange-700 transition-colors duration-300">
-            Sports & Recreation
-          </h3>
-          <p className="text-gray-600 leading-relaxed group-hover:text-gray-700 transition-colors duration-300">
-            Large sports ground with cricket, badminton, volleyball, kabaddi facilities. 
-            Indoor games like chess and carrom also available for holistic development.
-          </p>
-          
-          <div className="mt-6 flex items-center text-orange-600 font-medium group-hover:text-orange-700">
-            <span className="text-sm">Sports Facilities</span>
-            <svg className="w-4 h-4 ml-2 transform group-hover:translate-x-1 transition-transform" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clipRule="evenodd" />
-            </svg>
-          </div>
-        </div>
-      </div>
-
-      {/* Wi-Fi & Connectivity Card */}
-      <div className="group relative bg-white p-8 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-3 border border-gray-100 hover:border-teal-200">
-        <div className="absolute inset-0 bg-gradient-to-br from-teal-50 to-cyan-50 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-        
-        <div className="relative">
-          <div className="flex items-center justify-between mb-6">
-            <div className="w-16 h-16 bg-gradient-to-br from-teal-100 to-teal-200 rounded-2xl flex items-center justify-center group-hover:from-teal-200 group-hover:to-teal-300 transition-all duration-300">
-              <span className="text-3xl">🌐</span>
-            </div>
-            <span className="text-xs font-bold text-teal-600 bg-teal-50 px-3 py-1 rounded-full group-hover:bg-teal-100">
-              High Speed
-            </span>
-          </div>
-          
-          <h3 className="text-2xl font-bold mb-4 text-gray-800 group-hover:text-teal-700 transition-colors duration-300">
-            Wi-Fi & Connectivity
-          </h3>
-          <p className="text-gray-600 leading-relaxed group-hover:text-gray-700 transition-colors duration-300">
-            Campus-wide Wi-Fi connectivity for academic needs and 
-            digital learning with decent speed and reliable connection for seamless online experience.
-          </p>
-          
-          <div className="mt-6 flex items-center text-teal-600 font-medium group-hover:text-teal-700">
-            <span className="text-sm">Network Details</span>
-            <svg className="w-4 h-4 ml-2 transform group-hover:translate-x-1 transition-transform" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clipRule="evenodd" />
-            </svg>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    {/* Bottom Stats Section */}
-    <div className="mt-20 bg-white rounded-3xl p-8 shadow-lg border border-gray-100">
-      <div className="grid md:grid-cols-4 gap-8 text-center">
-        <div className="space-y-2">
-          <div className="text-4xl font-bold text-blue-600">300+</div>
-          <div className="text-gray-600 font-medium">Student Capacity</div>
-        </div>
-        <div className="space-y-2">
-          <div className="text-4xl font-bold text-green-600">₹57K</div>
-          <div className="text-gray-600 font-medium">Annual Fees</div>
-        </div>
-        <div className="space-y-2">
-          <div className="text-4xl font-bold text-purple-600">24/7</div>
-          <div className="text-gray-600 font-medium">Digital Access</div>
-        </div>
-        <div className="space-y-2">
-          <div className="text-4xl font-bold text-orange-600">100%</div>
-          <div className="text-gray-600 font-medium">WiFi Coverage</div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-{/* About College Section */}
-<div id="about" className="py-24 bg-gradient-to-br from-white via-blue-50 to-indigo-50 relative overflow-hidden">
-  {/* Background Pattern */}
-  <div className="absolute inset-0 opacity-5">
-    <div className="absolute top-0 left-0 w-72 h-72 bg-blue-600 rounded-full blur-3xl"></div>
-    <div className="absolute bottom-0 right-0 w-96 h-96 bg-indigo-600 rounded-full blur-3xl"></div>
-  </div>
-  
-  <div className="container mx-auto px-4 max-w-7xl relative z-10">
-    {/* Section Header */}
-    <div className="text-center mb-20">
-      <div className="inline-flex items-center px-4 py-2 bg-blue-100 rounded-full text-blue-700 font-medium text-sm mb-6">
-        <span className="w-2 h-2 bg-blue-500 rounded-full mr-2 animate-pulse"></span>
-        Our Institution
-      </div>
-      <h2 className="text-5xl md:text-6xl font-bold text-gray-800 mb-6 leading-tight">
-        About
-        <span className="bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent"> GEC Vaishali</span>
-      </h2>
-      <p className="text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
-        A legacy of excellence in engineering education, shaping tomorrow's innovators and leaders
-      </p>
-    </div>
-
-    <div className="grid lg:grid-cols-2 gap-16 items-center">
-      {/* Left Content */}
-      <div className="space-y-8">
-        <div className="bg-white rounded-3xl p-8 shadow-lg border border-gray-100 hover:shadow-xl transition-all duration-300">
-          <div className="flex items-center mb-6">
-            <div className="w-12 h-12 bg-gradient-to-br from-blue-100 to-blue-200 rounded-2xl flex items-center justify-center mr-4">
-              <span className="text-2xl">🎓</span>
-            </div>
-            <h3 className="text-2xl font-bold text-blue-800">
-              Excellence in Engineering Education
-            </h3>
-          </div>
-          
-          <div className="space-y-6">
-            <p className="text-gray-600 leading-relaxed">
-              Government Engineering College (GEC), Vaishali was established in 2018 by the 
-              Government of Bihar under the Department of Science, Technology and Technical Education. 
-              Located in proximity to Patna, our college has rapidly gained recognition as an 
-              outstanding educational institution.
-            </p>
-            <p className="text-gray-600 leading-relaxed">
-              From humble beginnings with 240 students across four undergraduate branches, 
-              we have expanded to offer seven B.Tech programs with 420 students and 
-              five M.Tech programs with 102 students under Principal Prof. Anant Kumar's leadership.
-            </p>
-          </div>
+        <div className="absolute inset-0">
+          <div 
+            className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+            style={{
+              backgroundImage: `url('/college-image.jpg')`,
+              filter: 'brightness(0.4) contrast(1.2)',
+            }}
+          />
+          <div className="absolute inset-0 bg-gradient-to-br from-black/70 via-purple-900/30 to-black/70" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent" />
         </div>
 
-        {/* Achievement Stats */}
-        <div className="bg-gradient-to-br from-blue-600 to-indigo-600 rounded-3xl p-8 text-white">
-          <h4 className="text-2xl font-bold mb-8 text-center">Our Achievements</h4>
-          <div className="grid grid-cols-2 gap-6">
-            <div className="text-center bg-white/10 rounded-2xl p-6 backdrop-blur-sm hover:bg-white/20 transition-all duration-300">
-              <div className="text-4xl font-bold mb-2">420</div>
-              <div className="text-blue-100 font-medium">B.Tech Students</div>
+        {/* Fixed Luxury Particle System */}
+        <div className="absolute inset-0">
+          {particlesData.map((particle, i) => (
+            <div
+              key={i}
+              className="absolute animate-float-luxury"
+              style={{
+                left: `${particle.left}%`,
+                top: `${particle.top}%`,
+                animationDelay: `${particle.delay}s`,
+                animationDuration: `${particle.duration}s`
+              }}
+            >
+              <div className="w-1 h-1 bg-gradient-to-r from-amber-400/30 to-orange-300/30 rounded-full blur-sm" />
             </div>
-            <div className="text-center bg-white/10 rounded-2xl p-6 backdrop-blur-sm hover:bg-white/20 transition-all duration-300">
-              <div className="text-4xl font-bold mb-2">102</div>
-              <div className="text-blue-100 font-medium">M.Tech Students</div>
-            </div>
-            <div className="text-center bg-white/10 rounded-2xl p-6 backdrop-blur-sm hover:bg-white/20 transition-all duration-300">
-              <div className="text-4xl font-bold mb-2">15 LPA</div>
-              <div className="text-blue-100 font-medium">Highest Package</div>
-            </div>
-            <div className="text-center bg-white/10 rounded-2xl p-6 backdrop-blur-sm hover:bg-white/20 transition-all duration-300">
-              <div className="text-4xl font-bold mb-2">60%</div>
-              <div className="text-blue-100 font-medium">Placement Rate</div>
-            </div>
-          </div>
+          ))}
         </div>
-      </div>
 
-      {/* Right Content */}
-      <div className="space-y-8">
-        <div className="bg-white rounded-3xl p-8 shadow-lg border border-gray-100 hover:shadow-xl transition-all duration-300">
-          <div className="flex items-center mb-8">
-            <div className="w-12 h-12 bg-gradient-to-br from-green-100 to-green-200 rounded-2xl flex items-center justify-center mr-4">
-              <span className="text-2xl">📚</span>
-            </div>
-            <h3 className="text-2xl font-bold text-blue-800">
-              Departments & Programs
-            </h3>
-          </div>
-          
-          <div className="space-y-6">
-            {/* B.Tech Programs */}
-            <div className="group relative bg-gradient-to-r from-blue-50 to-indigo-50 p-6 rounded-2xl hover:from-blue-100 hover:to-indigo-100 transition-all duration-300 border border-blue-100">
-              <div className="flex items-start justify-between mb-4">
-                <h4 className="font-bold text-gray-800 text-lg group-hover:text-blue-700 transition-colors">
-                  B.Tech Programs
-                </h4>
-                <span className="text-xs font-bold text-blue-600 bg-blue-100 px-3 py-1 rounded-full group-hover:bg-blue-200">
-                  7 Branches
-                </span>
+        <div className="relative z-10 text-center px-6 max-w-6xl mx-auto">
+          <div 
+            className={`transition-all duration-1500 transform ${
+              isLoaded ? 'translate-y-0 opacity-100' : 'translate-y-20 opacity-0'
+            }`}
+          >
+            <div className="mb-8 animate-luxury-badge">
+              <div className="inline-flex items-center bg-gradient-to-r from-amber-400/20 to-orange-300/20 backdrop-blur-xl border border-amber-400/30 rounded-full px-6 py-2">
+                <div className="w-2 h-2 bg-gradient-to-r from-amber-400 to-orange-300 rounded-full mr-3 animate-pulse-gold" />
+                <span className="text-amber-200 font-medium tracking-wider text-sm uppercase">Excellence Since 2018</span>
               </div>
-              <p className="text-gray-600 text-sm leading-relaxed">
-                Civil Engineering, Mechanical Engineering, Electrical Engineering, 
-                Electronics & Communication, Computer Science & Engineering, IoT, and more specialized branches
+            </div>
+
+            <h1 className="text-7xl md:text-9xl font-black mb-6 leading-none">
+              <span className="block bg-gradient-to-r from-white via-amber-200 via-white to-amber-100 bg-clip-text text-transparent animate-luxury-gradient">
+                GEC
+              </span>
+              <span className="block bg-gradient-to-r from-amber-300 via-orange-200 to-amber-300 bg-clip-text text-transparent animate-luxury-gradient-delayed">
+                Vaishali
+              </span>
+            </h1>
+
+            <div className="mb-8 overflow-hidden">
+              <h2 className="text-3xl md:text-5xl font-light text-white/90 animate-slide-in-up delay-500">
+                <span className="bg-gradient-to-r from-white to-amber-100 bg-clip-text text-transparent">
+                  Hostel Management
+                </span>
+                <br />
+                <span className="text-2xl md:text-4xl font-extralight text-amber-200">
+                  System
+                </span>
+              </h2>
+            </div>
+
+            <div className="max-w-4xl mx-auto mb-12 animate-fade-in-up delay-700">
+              <p className="text-xl md:text-2xl text-white/80 font-light leading-relaxed mb-6">
+                A Centre of Innovation, Excellence & Academic Pursuit
+              </p>
+              <p className="text-lg md:text-xl text-white/70 font-light leading-relaxed max-w-3xl mx-auto">
+                Nestled on the historic lands of Mahavir and Buddha, Government Engineering College, 
+                Vaishali stands as a beacon of engineering education with profound social impact.
               </p>
             </div>
 
-            {/* M.Tech Programs */}
-            <div className="group relative bg-gradient-to-r from-green-50 to-emerald-50 p-6 rounded-2xl hover:from-green-100 hover:to-emerald-100 transition-all duration-300 border border-green-100">
-              <div className="flex items-start justify-between mb-4">
-                <h4 className="font-bold text-gray-800 text-lg group-hover:text-green-700 transition-colors">
-                  M.Tech Programs
-                </h4>
-                <span className="text-xs font-bold text-green-600 bg-green-100 px-3 py-1 rounded-full group-hover:bg-green-200">
-                  5 Specializations
+            <div className="flex flex-col sm:flex-row gap-6 justify-center items-center animate-fade-in-up delay-1000">
+              <Link 
+                href="/auth" 
+                className="group relative overflow-hidden bg-gradient-to-r from-amber-400 via-orange-300 to-amber-400 text-black px-12 py-4 rounded-full font-bold text-lg tracking-wide transition-all duration-700 hover:shadow-2xl hover:shadow-amber-500/30 hover:scale-110"
+              >
+                <span className="relative z-10 flex items-center">
+                  Get Started
+                  <svg className="ml-2 w-5 h-5 transition-transform duration-300 group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                  </svg>
                 </span>
-              </div>
-              <p className="text-gray-600 text-sm leading-relaxed">
-                Five specialized postgraduate programs across different engineering disciplines 
-                with research-oriented curriculum and industry collaboration
-              </p>
-            </div>
-
-            {/* Training & Placement */}
-            <div className="group relative bg-gradient-to-r from-purple-50 to-pink-50 p-6 rounded-2xl hover:from-purple-100 hover:to-pink-100 transition-all duration-300 border border-purple-100">
-              <div className="flex items-start justify-between mb-4">
-                <h4 className="font-bold text-gray-800 text-lg group-hover:text-purple-700 transition-colors">
-                  Training & Placement
-                </h4>
-                <span className="text-xs font-bold text-purple-600 bg-purple-100 px-3 py-1 rounded-full group-hover:bg-purple-200">
-                  Active T&P Cell
+                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent -skew-x-12 translate-x-[-100%] group-hover:translate-x-[200%] transition-transform duration-1000" />
+              </Link>
+              
+              <a 
+                href="#about" 
+                className="group relative overflow-hidden border-2 border-white/30 text-white px-12 py-4 rounded-full font-semibold text-lg tracking-wide backdrop-blur-sm transition-all duration-500 hover:border-amber-400/50 hover:bg-white/10 hover:scale-105"
+              >
+                <span className="relative z-10 flex items-center">
+                  Explore More
+                  <svg className="ml-2 w-5 h-5 transition-transform duration-300 group-hover:rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+                  </svg>
                 </span>
-              </div>
-              <p className="text-gray-600 text-sm leading-relaxed">
-                Active T&P cell with industry connections, mock interviews, resume building workshops, 
-                and career guidance for comprehensive student development
-              </p>
+              </a>
             </div>
-          </div>
-        </div>
 
-        {/* Vision & Mission */}
-        <div className="bg-gradient-to-br from-gray-800 to-gray-900 rounded-3xl p-8 text-white">
-          <div className="flex items-center mb-6">
-            <div className="w-12 h-12 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-2xl flex items-center justify-center mr-4">
-              <span className="text-2xl">🎯</span>
-            </div>
-            <h4 className="text-2xl font-bold">Our Vision</h4>
-          </div>
-          <p className="text-gray-300 leading-relaxed">
-            To emerge as a center of excellence in technical education, fostering innovation, 
-            research, and holistic development of students while contributing to the technological
-            advancement of society.
-          </p>
-        </div>
-      </div>
-    </div>
-
-    {/* Bottom Timeline */}
-    <div className="mt-20 bg-white rounded-3xl p-8 shadow-lg border border-gray-100">
-      <h4 className="text-2xl font-bold text-center mb-12 text-gray-800">Our Journey</h4>
-      <div className="grid md:grid-cols-4 gap-8">
-        <div className="text-center space-y-4">
-          <div className="w-16 h-16 bg-gradient-to-br from-blue-100 to-blue-200 rounded-full flex items-center justify-center mx-auto">
-            <span className="text-2xl">🏗️</span>
-          </div>
-          <div className="text-2xl font-bold text-blue-600">2018</div>
-          <div className="text-gray-600 font-medium">College Established</div>
-        </div>
-        <div className="text-center space-y-4">
-          <div className="w-16 h-16 bg-gradient-to-br from-green-100 to-green-200 rounded-full flex items-center justify-center mx-auto">
-            <span className="text-2xl">📈</span>
-          </div>
-          <div className="text-2xl font-bold text-green-600">2020</div>
-          <div className="text-gray-600 font-medium">Program Expansion</div>
-        </div>
-        <div className="text-center space-y-4">
-          <div className="w-16 h-16 bg-gradient-to-br from-purple-100 to-purple-200 rounded-full flex items-center justify-center mx-auto">
-            <span className="text-2xl">🏆</span>
-          </div>
-          <div className="text-2xl font-bold text-purple-600">2022</div>
-          <div className="text-gray-600 font-medium">Recognition & Awards</div>
-        </div>
-        <div className="text-center space-y-4">
-          <div className="w-16 h-16 bg-gradient-to-br from-orange-100 to-orange-200 rounded-full flex items-center justify-center mx-auto">
-            <span className="text-2xl">🚀</span>
-          </div>
-          <div className="text-2xl font-bold text-orange-600">2025</div>
-          <div className="text-gray-600 font-medium">Future Ready</div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-    {/* Notice Board Section */}
-<div id="notices" className="py-24 bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 relative overflow-hidden">
-  {/* Background Pattern */}
-  <div className="absolute inset-0 opacity-5">
-    <div className="absolute top-20 left-10 w-64 h-64 bg-blue-600 rounded-full blur-3xl"></div>
-    <div className="absolute bottom-20 right-10 w-80 h-80 bg-indigo-600 rounded-full blur-3xl"></div>
-  </div>
-
-  <div className="container mx-auto px-4 max-w-6xl relative z-10">
-    {/* Section Header */}
-    <div className="text-center mb-20">
-      <div className="inline-flex items-center px-4 py-2 bg-blue-100 rounded-full text-blue-700 font-medium text-sm mb-6">
-        <span className="w-2 h-2 bg-blue-500 rounded-full mr-2 animate-pulse"></span>
-        Official Announcements
-      </div>
-      <h2 className="text-5xl md:text-6xl font-bold text-gray-800 mb-6 leading-tight">
-        Latest
-        <span className="bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent"> Notices</span>
-      </h2>
-      <p className="text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
-        Stay updated with the latest announcements, deadlines, and important information from the hostel administration
-      </p>
-    </div>
-
-    <div className="grid lg:grid-cols-3 gap-8 mb-16">
-      {/* Main Notice Board */}
-      <div className="lg:col-span-2">
-        <div className="bg-white rounded-3xl shadow-xl overflow-hidden border border-gray-100">
-          {/* Header */}
-          <div className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-6 relative overflow-hidden">
-            <div className="absolute inset-0 bg-white/10 backdrop-blur-sm"></div>
-            <div className="relative flex items-center justify-between">
-              <div className="flex items-center">
-                <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center mr-4">
-                  <span className="text-2xl">📢</span>
-                </div>
-                <div>
-                  <h3 className="text-2xl font-bold">Hostel Notice Board</h3>
-                  <p className="text-blue-100 text-sm">Official announcements and updates</p>
-                </div>
-              </div>
-              <div className="bg-white/20 px-4 py-2 rounded-full backdrop-blur-sm">
-                <span className="text-sm font-medium">Live Updates</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Notices */}
-          <div className="p-8">
-            <div className="space-y-8">
-              {/* Room Allocation Notice */}
-              <div className="group relative bg-gradient-to-r from-blue-50 to-blue-100/50 rounded-2xl p-6 border border-blue-200 hover:shadow-lg transition-all duration-300">
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <div className="flex items-center mb-3">
-                      <div className="w-3 h-3 bg-blue-500 rounded-full mr-3 animate-pulse"></div>
-                      <span className="text-xs font-bold text-blue-600 bg-blue-100 px-3 py-1 rounded-full">
-                        URGENT
-                      </span>
-                    </div>
-                    <h4 className="text-xl font-bold text-gray-800 mb-3 group-hover:text-blue-700 transition-colors">
-                      Room Allocation for New Session 2025-26
-                    </h4>
-                    <p className="text-gray-600 leading-relaxed mb-4">
-                      Room allocation process begins from October 1st. Students are required to submit 
-                      their preference forms online through the hostel management portal. Early submission recommended.
-                    </p>
-                    <div className="flex items-center text-blue-600 font-medium text-sm">
-                      <span className="mr-2">📅</span>
-                      <span>Deadline: October 1st, 2025</span>
-                    </div>
+            {/* ✅ FIXED: Stats section with hydration-safe time */}
+            <div className="mt-16 grid grid-cols-2 md:grid-cols-4 gap-8 animate-fade-in-up delay-1200">
+              {[
+                { number: "300+", label: "Students" },
+                { number: "₹57,250", label: "Annual Fee" },
+                { number: "15 LPA", label: "Highest Package" },
+                { number: isClient ? currentTime : "--:--:--", label: "Current Time" }
+              ].map((stat, index) => (
+                <div key={index} className="text-center group">
+                  <div className="text-2xl md:text-3xl font-bold bg-gradient-to-r from-amber-300 to-orange-200 bg-clip-text text-transparent mb-2 group-hover:scale-110 transition-transform duration-300">
+                    {stat.number}
                   </div>
-                  <div className="ml-6 text-right">
-                    <div className="text-sm text-gray-500 font-medium">Sept 25, 2025</div>
-                    <div className="text-xs text-blue-600 mt-1">2 days ago</div>
+                  <div className="text-sm text-white/60 font-light uppercase tracking-wider">
+                    {stat.label}
                   </div>
                 </div>
-              </div>
+              ))}
+            </div>
+          </div>
+        </div>
 
-              {/* Fee Payment Notice */}
-              <div className="group relative bg-gradient-to-r from-green-50 to-green-100/50 rounded-2xl p-6 border border-green-200 hover:shadow-lg transition-all duration-300">
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <div className="flex items-center mb-3">
-                      <div className="w-3 h-3 bg-green-500 rounded-full mr-3"></div>
-                      <span className="text-xs font-bold text-green-600 bg-green-100 px-3 py-1 rounded-full">
-                        PAYMENT
-                      </span>
-                    </div>
-                    <h4 className="text-xl font-bold text-gray-800 mb-3 group-hover:text-green-700 transition-colors">
-                      Hostel Fee Payment Deadline
-                    </h4>
-                    <p className="text-gray-600 leading-relaxed mb-4">
-                      Annual hostel fees (₹57,250) must be paid by October 15th. Late fee charges 
-                      will apply after the deadline. Payment can be made online or at the accounts office.
-                    </p>
-                    <div className="flex items-center text-green-600 font-medium text-sm">
-                      <span className="mr-2">💰</span>
-                      <span>Amount: ₹57,250</span>
-                    </div>
+        <div className="absolute bottom-10 left-1/2 transform -translate-x-1/2 animate-bounce-slow">
+          <div className="w-6 h-10 border-2 border-white/30 rounded-full flex justify-center">
+            <div className="w-1 h-3 bg-gradient-to-b from-amber-400 to-transparent rounded-full mt-2 animate-scroll-indicator" />
+          </div>
+        </div>
+      </div>
+
+      {/* Ultra-Premium Features Section */}
+      <div id="features" className="relative py-32 bg-gradient-to-br from-slate-900 via-gray-900 to-black overflow-hidden">
+        <div className="absolute inset-0">
+          <div className="absolute top-0 left-0 w-full h-full bg-luxury-pattern opacity-5" />
+          <div className="absolute top-1/4 right-0 w-96 h-96 bg-gradient-to-l from-amber-400/10 to-transparent rounded-full blur-3xl" />
+          <div className="absolute bottom-1/4 left-0 w-96 h-96 bg-gradient-to-r from-orange-400/10 to-transparent rounded-full blur-3xl" />
+        </div>
+
+        <div className="relative z-10 max-w-7xl mx-auto px-6">
+          <div className="text-center mb-20">
+            <div className="inline-flex items-center bg-gradient-to-r from-amber-400/10 to-orange-300/10 backdrop-blur-xl border border-amber-400/20 rounded-full px-6 py-2 mb-8">
+              <span className="text-amber-300 font-medium tracking-wider text-sm uppercase">Premium Features</span>
+            </div>
+            <h2 className="text-5xl md:text-7xl font-bold mb-6">
+              <span className="bg-gradient-to-r from-white via-amber-200 to-white bg-clip-text text-transparent">
+                Hostel Management
+              </span>
+              <br />
+              <span className="bg-gradient-to-r from-amber-300 via-orange-200 to-amber-300 bg-clip-text text-transparent">
+                Excellence
+              </span>
+            </h2>
+            <div className="w-32 h-1 bg-gradient-to-r from-amber-400 to-orange-300 mx-auto rounded-full" />
+          </div>
+          
+          <div className="grid lg:grid-cols-3 gap-8">
+            {[
+              { 
+                icon: "🏠", 
+                title: "Smart Room Allocation", 
+                desc: "AI-powered room assignment system with personalized matching for optimal student comfort and compatibility.",
+                gradient: "from-blue-600/20 to-cyan-600/20",
+                border: "border-blue-400/30"
+              },
+              { 
+                icon: "🍽️", 
+                title: "Gourmet Mess Services", 
+                desc: "Premium dining experience with curated menus, nutritional tracking, and dietary customization options.",
+                gradient: "from-emerald-600/20 to-teal-600/20",
+                border: "border-emerald-400/30"
+              },
+              { 
+                icon: "📱", 
+                title: "Digital Concierge", 
+                desc: "24/7 digital assistant for seamless booking, payments, complaints, and personalized hostel services.",
+                gradient: "from-purple-600/20 to-indigo-600/20",
+                border: "border-purple-400/30"
+              },
+              { 
+                icon: "🏥", 
+                title: "Healthcare Hub", 
+                desc: "Comprehensive medical facilities with telemedicine, health monitoring, and emergency response systems.",
+                gradient: "from-red-600/20 to-pink-600/20",
+                border: "border-red-400/30"
+              },
+              { 
+                icon: "🏃‍♂️", 
+                title: "Wellness Complex", 
+                desc: "State-of-the-art sports facilities, fitness centers, meditation spaces, and recreational activities.",
+                gradient: "from-orange-600/20 to-amber-600/20",
+                border: "border-orange-400/30"
+              },
+              { 
+                icon: "🌐", 
+                title: "Smart Campus Network", 
+                desc: "Ultra-fast Wi-Fi 6E, IoT integration, smart room controls, and seamless connectivity throughout campus.",
+                gradient: "from-teal-600/20 to-green-600/20",
+                border: "border-teal-400/30"
+              }
+            ].map((feature, index) => (
+              <div 
+                key={index}
+                className={`group relative p-8 bg-gradient-to-br ${feature.gradient} backdrop-blur-xl border ${feature.border} rounded-3xl hover:scale-105 transition-all duration-700 hover:shadow-2xl animate-fade-in-up`}
+                style={{ animationDelay: `${index * 150}ms` }}
+              >
+                <div className="absolute -inset-1 bg-gradient-to-r from-amber-400/20 to-orange-300/20 rounded-3xl opacity-0 group-hover:opacity-100 transition-all duration-700 blur" />
+                
+                <div className="relative z-10">
+                  <div className="text-6xl mb-6 transform group-hover:scale-110 group-hover:rotate-3 transition-all duration-500">
+                    {feature.icon}
                   </div>
-                  <div className="ml-6 text-right">
-                    <div className="text-sm text-gray-500 font-medium">Sept 20, 2025</div>
-                    <div className="text-xs text-green-600 mt-1">7 days ago</div>
-                  </div>
+                  
+                  <h3 className="text-2xl font-bold text-white mb-4 group-hover:text-amber-200 transition-colors duration-300">
+                    {feature.title}
+                  </h3>
+                  <p className="text-gray-300 leading-relaxed group-hover:text-gray-200 transition-colors duration-300">
+                    {feature.desc}
+                  </p>
+                  
+                  <div className="mt-6 w-0 group-hover:w-full h-0.5 bg-gradient-to-r from-amber-400 to-orange-300 transition-all duration-700" />
                 </div>
               </div>
+            ))}
+          </div>
+        </div>
+      </div>
 
-              {/* Mess Menu Update */}
-              <div className="group relative bg-gradient-to-r from-orange-50 to-orange-100/50 rounded-2xl p-6 border border-orange-200 hover:shadow-lg transition-all duration-300">
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <div className="flex items-center mb-3">
-                      <div className="w-3 h-3 bg-orange-500 rounded-full mr-3"></div>
-                      <span className="text-xs font-bold text-orange-600 bg-orange-100 px-3 py-1 rounded-full">
-                        UPDATE
-                      </span>
-                    </div>
-                    <h4 className="text-xl font-bold text-gray-800 mb-3 group-hover:text-orange-700 transition-colors">
-                      Mess Menu Update
-                    </h4>
-                    <p className="text-gray-600 leading-relaxed mb-4">
-                      New mess menu implemented from October 1st with improved variety of meals 
-                      including regional cuisines. Feedback forms available at mess counters.
-                    </p>
-                    <div className="flex items-center text-orange-600 font-medium text-sm">
-                      <span className="mr-2">🍽️</span>
-                      <span>Effective: October 1st</span>
-                    </div>
-                  </div>
-                  <div className="ml-6 text-right">
-                    <div className="text-sm text-gray-500 font-medium">Sept 18, 2025</div>
-                    <div className="text-xs text-orange-600 mt-1">9 days ago</div>
-                  </div>
-                </div>
+      {/* Premium About Section */}
+      <div id="about" className="relative py-32 bg-gradient-to-br from-white via-amber-50 to-orange-50 overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-r from-amber-100/20 to-orange-100/20" />
+        
+        <div className="relative z-10 max-w-7xl mx-auto px-6">
+          <div className="text-center mb-20 animate-fade-in-up">
+            <div className="inline-flex items-center bg-gradient-to-r from-amber-400/20 to-orange-300/20 backdrop-blur-xl border border-amber-400/30 rounded-full px-6 py-2 mb-8">
+              <span className="text-amber-700 font-medium tracking-wider text-sm uppercase">About Excellence</span>
+            </div>
+            <h2 className="text-5xl md:text-7xl font-bold mb-6">
+              <span className="bg-gradient-to-r from-gray-900 via-amber-700 to-gray-900 bg-clip-text text-transparent">
+                About GEC Vaishali
+              </span>
+            </h2>
+            <div className="w-32 h-1 bg-gradient-to-r from-amber-400 to-orange-300 mx-auto rounded-full" />
+          </div>
+          
+          <div className="grid lg:grid-cols-2 gap-16 items-center">
+            <div className="animate-slide-in-left">
+              <h3 className="text-3xl font-bold mb-8 bg-gradient-to-r from-amber-600 to-orange-600 bg-clip-text text-transparent">
+                Excellence in Engineering Education
+              </h3>
+              <div className="space-y-6 text-gray-700 leading-relaxed">
+                <p className="text-lg">
+                  Government Engineering College (GEC), Vaishali was established in 2018 by the 
+                  Government of Bihar under the Department of Science, Technology and Technical Education. 
+                  Located in proximity to Patna, our college has rapidly gained recognition as an 
+                  outstanding educational institution.
+                </p>
+                <p className="text-lg">
+                  From humble beginnings with 240 students across four undergraduate branches, 
+                  we have expanded to offer seven B.Tech programs with 420 students and 
+                  five M.Tech programs with 102 students under Principal Prof. Anant Kumar's leadership.
+                </p>
               </div>
-
-              {/* Maintenance Schedule */}
-              <div className="group relative bg-gradient-to-r from-red-50 to-red-100/50 rounded-2xl p-6 border border-red-200 hover:shadow-lg transition-all duration-300">
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <div className="flex items-center mb-3">
-                      <div className="w-3 h-3 bg-red-500 rounded-full mr-3"></div>
-                      <span className="text-xs font-bold text-red-600 bg-red-100 px-3 py-1 rounded-full">
-                        MAINTENANCE
-                      </span>
+              
+              <div className="grid grid-cols-2 gap-6 mt-12">
+                {[
+                  { number: "420", label: "B.Tech Students", color: "from-blue-500 to-cyan-500" },
+                  { number: "102", label: "M.Tech Students", color: "from-emerald-500 to-teal-500" },
+                  { number: "15 LPA", label: "Highest Package", color: "from-amber-500 to-orange-500" },
+                  { number: "60%", label: "Placement Rate", color: "from-purple-500 to-indigo-500" }
+                ].map((stat, index) => (
+                  <div 
+                    key={index}
+                    className="group text-center p-6 bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg hover:shadow-2xl transform hover:scale-105 transition-all duration-500 animate-counter-up border border-white/50"
+                    style={{ animationDelay: `${index * 200}ms` }}
+                  >
+                    <div className={`text-4xl font-black bg-gradient-to-r ${stat.color} bg-clip-text text-transparent mb-2 group-hover:scale-110 transition-transform duration-300`}>
+                      {stat.number}
                     </div>
-                    <h4 className="text-xl font-bold text-gray-800 mb-3 group-hover:text-red-700 transition-colors">
-                      Scheduled Maintenance Work
-                    </h4>
-                    <p className="text-gray-600 leading-relaxed mb-4">
-                      Routine maintenance work in hostels from September 30th to October 2nd. 
-                      Water and electricity may be interrupted during specified hours (2 AM - 6 AM).
-                    </p>
-                    <div className="flex items-center text-red-600 font-medium text-sm">
-                      <span className="mr-2">🔧</span>
-                      <span>Duration: Sept 30 - Oct 2</span>
+                    <div className="text-sm text-gray-600 font-medium uppercase tracking-wider">
+                      {stat.label}
                     </div>
                   </div>
-                  <div className="ml-6 text-right">
-                    <div className="text-sm text-gray-500 font-medium">Sept 15, 2025</div>
-                    <div className="text-xs text-red-600 mt-1">12 days ago</div>
-                  </div>
-                </div>
+                ))}
               </div>
             </div>
-
-            {/* Action Buttons */}
-            <div className="mt-12 flex flex-col sm:flex-row gap-4 justify-center">
-              <button className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-8 py-3 rounded-2xl font-semibold hover:from-blue-700 hover:to-indigo-700 transition-all duration-300 transform hover:scale-105 shadow-lg">
-                View All Notices
-              </button>
-              <button className="border-2 border-blue-200 text-blue-600 px-8 py-3 rounded-2xl font-semibold hover:bg-blue-50 hover:border-blue-300 transition-all duration-300">
-                Subscribe to Updates
-              </button>
+            
+            <div className="animate-slide-in-right">
+              <h3 className="text-3xl font-bold mb-8 bg-gradient-to-r from-amber-600 to-orange-600 bg-clip-text text-transparent">
+                Departments & Programs
+              </h3>
+              <div className="space-y-6">
+                {[
+                  { 
+                    title: "B.Tech Programs", 
+                    desc: "Civil Engineering, Mechanical Engineering, Electrical Engineering, Electronics & Communication, Computer Science & Engineering, IoT",
+                    icon: "🎓",
+                    gradient: "from-blue-500/10 to-cyan-500/10",
+                    border: "border-blue-400/30"
+                  },
+                  { 
+                    title: "M.Tech Programs", 
+                    desc: "Five specialized postgraduate programs across different engineering disciplines",
+                    icon: "📚",
+                    gradient: "from-emerald-500/10 to-teal-500/10",
+                    border: "border-emerald-400/30"
+                  },
+                  { 
+                    title: "Training & Placement", 
+                    desc: "Active T&P cell with industry connections, mock interviews, resume building workshops",
+                    icon: "💼",
+                    gradient: "from-purple-500/10 to-indigo-500/10",
+                    border: "border-purple-400/30"
+                  }
+                ].map((program, index) => (
+                  <div 
+                    key={index}
+                    className={`group p-6 bg-gradient-to-r ${program.gradient} backdrop-blur-sm rounded-2xl border ${program.border} hover:shadow-xl transform hover:scale-102 transition-all duration-500 animate-fade-in-up`}
+                    style={{ animationDelay: `${index * 200}ms` }}
+                  >
+                    <div className="flex items-start space-x-4">
+                      <div className="text-3xl group-hover:scale-110 transition-transform duration-300">
+                        {program.icon}
+                      </div>
+                      <div>
+                        <h4 className="font-bold text-gray-800 mb-3 text-xl group-hover:text-amber-600 transition-colors duration-300">
+                          {program.title}
+                        </h4>
+                        <p className="text-gray-600 leading-relaxed group-hover:text-gray-700 transition-colors duration-300">
+                          {program.desc}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Sidebar */}
-      <div className="space-y-8">
-        {/* Quick Actions */}
-        <div className="bg-white rounded-3xl p-8 shadow-lg border border-gray-100">
-          <h4 className="text-xl font-bold text-gray-800 mb-6 flex items-center">
-            <span className="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center mr-3">
-              <span className="text-purple-600">⚡</span>
-            </span>
-            Quick Actions
-          </h4>
-          <div className="space-y-4">
-            <button className="w-full bg-gradient-to-r from-purple-50 to-purple-100 text-purple-700 p-4 rounded-xl hover:from-purple-100 hover:to-purple-200 transition-all duration-300 text-left">
-              <div className="font-semibold">Room Booking</div>
-              <div className="text-sm text-purple-600">Book your hostel room</div>
-            </button>
-            <button className="w-full bg-gradient-to-r from-teal-50 to-teal-100 text-teal-700 p-4 rounded-xl hover:from-teal-100 hover:to-teal-200 transition-all duration-300 text-left">
-              <div className="font-semibold">Fee Payment</div>
-              <div className="text-sm text-teal-600">Pay hostel fees online</div>
-            </button>
-            <button className="w-full bg-gradient-to-r from-orange-50 to-orange-100 text-orange-700 p-4 rounded-xl hover:from-orange-100 hover:to-orange-200 transition-all duration-300 text-left">
-              <div className="font-semibold">Complaints</div>
-              <div className="text-sm text-orange-600">Register complaints</div>
-            </button>
-          </div>
+      {/* Premium Notices Section */}
+      <div id="notices" className="relative py-32 bg-gradient-to-br from-slate-900 via-gray-900 to-black overflow-hidden">
+        <div className="absolute inset-0">
+          <div className="absolute top-1/3 left-0 w-96 h-96 bg-gradient-to-r from-amber-400/10 to-transparent rounded-full blur-3xl" />
+          <div className="absolute bottom-1/3 right-0 w-96 h-96 bg-gradient-to-l from-orange-400/10 to-transparent rounded-full blur-3xl" />
         </div>
 
-        {/* Important Links */}
-        <div className="bg-gradient-to-br from-gray-800 to-gray-900 rounded-3xl p-8 text-white">
-          <h4 className="text-xl font-bold mb-6 flex items-center">
-            <span className="w-8 h-8 bg-yellow-400 rounded-lg flex items-center justify-center mr-3">
-              <span className="text-gray-800">🔗</span>
-            </span>
-            Important Links
-          </h4>
-          <div className="space-y-3">
-            <a href="#" className="block text-gray-300 hover:text-white transition-colors">
-              → Hostel Rules & Regulations
-            </a>
-            <a href="#" className="block text-gray-300 hover:text-white transition-colors">
-              → Emergency Contact Numbers
-            </a>
-            <a href="#" className="block text-gray-300 hover:text-white transition-colors">
-              → Mess Menu & Timings
-            </a>
-            <a href="#" className="block text-gray-300 hover:text-white transition-colors">
-              → Student Portal Login
-            </a>
+        <div className="relative z-10 max-w-6xl mx-auto px-6">
+          <div className="text-center mb-20 animate-fade-in-up">
+            <div className="inline-flex items-center bg-gradient-to-r from-amber-400/10 to-orange-300/10 backdrop-blur-xl border border-amber-400/20 rounded-full px-6 py-2 mb-8">
+              <span className="text-amber-300 font-medium tracking-wider text-sm uppercase">Latest Updates</span>
+            </div>
+            <h2 className="text-5xl md:text-7xl font-bold mb-6">
+              <span className="bg-gradient-to-r from-white via-amber-200 to-white bg-clip-text text-transparent">
+                Latest Notices
+              </span>
+            </h2>
+            <div className="w-32 h-1 bg-gradient-to-r from-amber-400 to-orange-300 mx-auto rounded-full" />
           </div>
-        </div>
-
-        {/* Emergency Notice */}
-        <div className="bg-gradient-to-br from-red-500 to-red-600 rounded-3xl p-6 text-white">
-          <div className="flex items-center mb-4">
-            <span className="text-2xl mr-3">🚨</span>
-            <h5 className="font-bold">Emergency</h5>
-          </div>
-          <p className="text-red-100 text-sm mb-4">
-            For any emergency, contact the hostel warden immediately.
-          </p>
-          <div className="text-sm font-medium">
-            📞 Emergency: 9934940716
-          </div>
-        </div>
-      </div>
-    </div>
-
-    {/* Bottom Stats */}
-    <div className="bg-white rounded-3xl p-8 shadow-lg border border-gray-100">
-      <div className="grid md:grid-cols-4 gap-8 text-center">
-        <div className="space-y-2">
-          <div className="text-4xl font-bold text-blue-600">24/7</div>
-          <div className="text-gray-600 font-medium">Notice Updates</div>
-        </div>
-        <div className="space-y-2">
-          <div className="text-4xl font-bold text-green-600">100%</div>
-          <div className="text-gray-600 font-medium">Digital Access</div>
-        </div>
-        <div className="space-y-2">
-          <div className="text-4xl font-bold text-purple-600">4+</div>
-          <div className="text-gray-600 font-medium">Active Notices</div>
-        </div>
-        <div className="space-y-2">
-          <div className="text-4xl font-bold text-orange-600">300+</div>
-          <div className="text-gray-600 font-medium">Students Informed</div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-
-     {/* Contact Section */}
-<div id="contact" className="py-24 bg-gradient-to-br from-gray-50 via-blue-50 to-indigo-50 relative overflow-hidden">
-  {/* Background Elements */}
-  <div className="absolute inset-0 opacity-5">
-    <div className="absolute top-0 left-0 w-96 h-96 bg-blue-600 rounded-full blur-3xl"></div>
-    <div className="absolute bottom-0 right-0 w-80 h-80 bg-indigo-600 rounded-full blur-3xl"></div>
-  </div>
-
-  <div className="container mx-auto px-4 max-w-7xl relative z-10">
-    {/* Section Header */}
-    <div className="text-center mb-20">
-      <div className="inline-flex items-center px-4 py-2 bg-blue-100 rounded-full text-blue-700 font-medium text-sm mb-6">
-        <span className="w-2 h-2 bg-blue-500 rounded-full mr-2 animate-pulse"></span>
-        Get In Touch
-      </div>
-      <h2 className="text-5xl md:text-6xl font-bold text-gray-800 mb-6 leading-tight">
-        Contact
-        <span className="bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent"> Us</span>
-      </h2>
-      <p className="text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
-        We're here to help with all your hostel-related queries and concerns. Reach out to us anytime!
-      </p>
-    </div>
-
-    <div className="grid lg:grid-cols-3 gap-12 mb-16">
-      {/* Contact Information Cards */}
-      <div className="lg:col-span-2 grid md:grid-cols-2 gap-8">
-        {/* Address Card */}
-        <div className="group bg-white rounded-3xl p-8 shadow-lg hover:shadow-2xl transition-all duration-500 border border-gray-100 hover:border-blue-200 transform hover:-translate-y-2">
-          <div className="flex items-center mb-6">
-            <div className="w-16 h-16 bg-gradient-to-br from-blue-100 to-blue-200 rounded-2xl flex items-center justify-center group-hover:from-blue-200 group-hover:to-blue-300 transition-all duration-300">
-              <span className="text-3xl">📍</span>
+          
+          <div className="bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-2xl rounded-3xl shadow-2xl overflow-hidden border border-white/10 animate-slide-in-up">
+            <div className="bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500 text-white p-8">
+              <h3 className="text-2xl font-bold flex items-center">
+                <span className="animate-pulse mr-4 text-3xl">📢</span>
+                Hostel Notice Board
+                <div className="ml-auto w-3 h-3 bg-green-400 rounded-full animate-pulse" />
+              </h3>
+              <p className="text-amber-100 mt-2 font-light">Real-time updates and announcements</p>
             </div>
-            <div className="ml-4">
-              <h4 className="text-xl font-bold text-gray-800 group-hover:text-blue-700 transition-colors">
-                Our Location
-              </h4>
-              <span className="text-sm text-blue-600 font-medium">Visit us anytime</span>
-            </div>
-          </div>
-          <div className="space-y-2">
-            <p className="text-gray-600 leading-relaxed">
-              Government Engineering College, Vaishali<br/>
-              Shyampur, Mansurpur, Bidupur<br/>
-              Vaishali - 844115, Bihar
-            </p>
-          </div>
-          <div className="mt-6 pt-6 border-t border-gray-100">
-            <button className="text-blue-600 hover:text-blue-700 font-medium text-sm flex items-center transition-colors">
-              <span className="mr-2">🗺️</span>
-              View on Maps
-            </button>
-          </div>
-        </div>
-
-        {/* Phone Numbers Card */}
-        <div className="group bg-white rounded-3xl p-8 shadow-lg hover:shadow-2xl transition-all duration-500 border border-gray-100 hover:border-green-200 transform hover:-translate-y-2">
-          <div className="flex items-center mb-6">
-            <div className="w-16 h-16 bg-gradient-to-br from-green-100 to-green-200 rounded-2xl flex items-center justify-center group-hover:from-green-200 group-hover:to-green-300 transition-all duration-300">
-              <span className="text-3xl">📞</span>
-            </div>
-            <div className="ml-4">
-              <h4 className="text-xl font-bold text-gray-800 group-hover:text-green-700 transition-colors">
-                Phone Support
-              </h4>
-              <span className="text-sm text-green-600 font-medium">24/7 Available</span>
-            </div>
-          </div>
-          <div className="space-y-3">
-            <div className="bg-gray-50 p-3 rounded-xl">
-              <div className="text-sm font-semibold text-gray-700">Administrative</div>
-              <div className="text-gray-600">06229-297002</div>
-            </div>
-            <div className="bg-gray-50 p-3 rounded-xl">
-              <div className="text-sm font-semibold text-gray-700">Admission Desk</div>
-              <div className="text-gray-600">7677159801, 8404910378</div>
-            </div>
-            <div className="bg-blue-50 p-3 rounded-xl border border-blue-100">
-              <div className="text-sm font-semibold text-blue-700">Hostel Emergency</div>
-              <div className="text-blue-600 font-medium">7033690577, 9934940716</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Email Card */}
-        <div className="group bg-white rounded-3xl p-8 shadow-lg hover:shadow-2xl transition-all duration-500 border border-gray-100 hover:border-purple-200 transform hover:-translate-y-2">
-          <div className="flex items-center mb-6">
-            <div className="w-16 h-16 bg-gradient-to-br from-purple-100 to-purple-200 rounded-2xl flex items-center justify-center group-hover:from-purple-200 group-hover:to-purple-300 transition-all duration-300">
-              <span className="text-3xl">📧</span>
-            </div>
-            <div className="ml-4">
-              <h4 className="text-xl font-bold text-gray-800 group-hover:text-purple-700 transition-colors">
-                Email Us
-              </h4>
-              <span className="text-sm text-purple-600 font-medium">Quick responses</span>
-            </div>
-          </div>
-          <div className="space-y-3">
-            <div className="bg-gray-50 p-3 rounded-xl">
-              <div className="text-sm font-semibold text-gray-700">Principal's Office</div>
-              <div className="text-gray-600 break-all">principalgecvaishali@gmail.com</div>
-            </div>
-            <div className="bg-gray-50 p-3 rounded-xl">
-              <div className="text-sm font-semibold text-gray-700">General Inquiries</div>
-              <div className="text-gray-600 break-all">gec-vaishali-bih@gov.in</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Office Hours Card */}
-        <div className="group bg-gradient-to-br from-orange-400 to-orange-500 rounded-3xl p-8 text-white shadow-lg hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-2">
-          <div className="flex items-center mb-6">
-            <div className="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-sm">
-              <span className="text-3xl">🕒</span>
-            </div>
-            <div className="ml-4">
-              <h4 className="text-xl font-bold">
-                Office Hours
-              </h4>
-              <span className="text-orange-100 text-sm font-medium">Working Schedule</span>
-            </div>
-          </div>
-          <div className="space-y-3">
-            <div className="bg-white/10 p-3 rounded-xl backdrop-blur-sm">
-              <div className="text-sm font-semibold text-orange-100">Monday - Friday</div>
-              <div className="font-medium">9:00 AM - 5:00 PM</div>
-            </div>
-            <div className="bg-white/10 p-3 rounded-xl backdrop-blur-sm">
-              <div className="text-sm font-semibold text-orange-100">Saturday</div>
-              <div className="font-medium">9:00 AM - 2:00 PM</div>
-            </div>
-            <div className="bg-white/10 p-3 rounded-xl backdrop-blur-sm">
-              <div className="text-sm font-semibold text-orange-100">Emergency</div>
-              <div className="font-medium">24/7 Available</div>
+            
+            <div className="p-8">
+              <div className="space-y-8">
+                {[
+                  { 
+                    title: "Room Allocation for New Session 2025-26", 
+                    desc: "Room allocation process begins from October 1st. Students are required to submit their preference forms online through the hostel management portal.", 
+                    date: "Sept 25, 2025", 
+                    color: "blue",
+                    icon: "🏠",
+                    priority: "high"
+                  },
+                  { 
+                    title: "Hostel Fee Payment Deadline", 
+                    desc: "Annual hostel fees (₹57,250) must be paid by October 15th. Late fee charges will apply after the deadline. Payment can be made online or at the accounts office.", 
+                    date: "Sept 20, 2025", 
+                    color: "green",
+                    icon: "💰",
+                    priority: "urgent"
+                  },
+                  { 
+                    title: "Mess Menu Update", 
+                    desc: "New mess menu implemented from October 1st with improved variety of meals including regional cuisines. Feedback forms available at mess counters.", 
+                    date: "Sept 18, 2025", 
+                    color: "orange",
+                    icon: "🍽️",
+                    priority: "medium"
+                  },
+                  { 
+                    title: "Maintenance Schedule", 
+                    desc: "Routine maintenance work in hostels from September 30th to October 2nd. Water and electricity may be interrupted during specified hours.", 
+                    date: "Sept 15, 2025", 
+                    color: "red",
+                    icon: "🔧",
+                    priority: "high"
+                  }
+                ].map((notice, index) => (
+                  <div 
+                    key={index}
+                    className={`group relative p-6 bg-gradient-to-r from-white/10 to-white/5 backdrop-blur-sm rounded-2xl border border-white/10 hover:border-amber-400/30 hover:shadow-xl transition-all duration-500 animate-slide-in-right`}
+                    style={{ animationDelay: `${index * 200}ms` }}
+                  >
+                    <div className="flex items-start space-x-4">
+                      <div className="flex-shrink-0">
+                        <div className="text-3xl group-hover:scale-110 transition-transform duration-300">
+                          {notice.icon}
+                        </div>
+                        <div className={`mt-2 px-2 py-1 rounded-full text-xs font-bold uppercase tracking-wide ${
+                          notice.priority === 'urgent' ? 'bg-red-500 text-white animate-pulse' :
+                          notice.priority === 'high' ? 'bg-amber-500 text-black' :
+                          'bg-gray-500 text-white'
+                        }`}>
+                          {notice.priority}
+                        </div>
+                      </div>
+                      
+                      <div className="flex-1">
+                        <div className="flex justify-between items-start mb-3">
+                          <h4 className="font-bold text-white text-lg group-hover:text-amber-200 transition-colors duration-300">
+                            {notice.title}
+                          </h4>
+                          <span className="text-sm text-gray-400 ml-4 whitespace-nowrap font-medium">
+                            {notice.date}
+                          </span>
+                        </div>
+                        <p className="text-gray-300 leading-relaxed group-hover:text-gray-200 transition-colors duration-300">
+                          {notice.desc}
+                        </p>
+                      </div>
+                    </div>
+                    
+                    <div className="absolute bottom-0 left-0 w-0 group-hover:w-full h-0.5 bg-gradient-to-r from-amber-400 to-orange-300 transition-all duration-700" />
+                  </div>
+                ))}
+              </div>
+              
+              <div className="mt-12 text-center">
+                <button className="group relative overflow-hidden bg-gradient-to-r from-amber-400 via-orange-300 to-amber-400 text-black px-10 py-4 rounded-full font-bold text-lg tracking-wide transition-all duration-500 hover:shadow-2xl hover:shadow-amber-500/25 hover:scale-105">
+                  <span className="relative z-10 flex items-center">
+                    View All Notices
+                    <svg className="ml-2 w-5 h-5 transition-transform duration-300 group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                    </svg>
+                  </span>
+                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent -skew-x-12 translate-x-[-100%] group-hover:translate-x-[200%] transition-transform duration-1000" />
+                </button>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Contact Form */}
-      <div className="bg-white rounded-3xl p-8 shadow-xl border border-gray-100">
-        <div className="flex items-center mb-8">
-          <div className="w-12 h-12 bg-gradient-to-br from-indigo-100 to-indigo-200 rounded-2xl flex items-center justify-center mr-4">
-            <span className="text-2xl">✉️</span>
+      {/* Premium Contact Section */}
+      <div id="contact" className="relative py-32 bg-gradient-to-br from-white via-amber-50 to-orange-50 overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-r from-amber-100/20 to-orange-100/20" />
+        
+        <div className="relative z-10 max-w-7xl mx-auto px-6">
+          <div className="text-center mb-20 animate-fade-in-up">
+            <div className="inline-flex items-center bg-gradient-to-r from-amber-400/20 to-orange-300/20 backdrop-blur-xl border border-amber-400/30 rounded-full px-6 py-2 mb-8">
+              <span className="text-amber-700 font-medium tracking-wider text-sm uppercase">Get In Touch</span>
+            </div>
+            <h2 className="text-5xl md:text-7xl font-bold mb-6">
+              <span className="bg-gradient-to-r from-gray-900 via-amber-700 to-gray-900 bg-clip-text text-transparent">
+                Contact Us
+              </span>
+            </h2>
+            <div className="w-32 h-1 bg-gradient-to-r from-amber-400 to-orange-300 mx-auto rounded-full" />
           </div>
-          <div>
-            <h3 className="text-2xl font-bold text-blue-800">Quick Contact</h3>
-            <p className="text-gray-600 text-sm">Send us a message directly</p>
+          
+          <div className="grid lg:grid-cols-2 gap-16">
+            <div className="animate-slide-in-left">
+              <h3 className="text-3xl font-bold mb-8 bg-gradient-to-r from-amber-600 to-orange-600 bg-clip-text text-transparent">
+                Get in Touch
+              </h3>
+              <div className="space-y-8">
+                {[
+                  { 
+                    icon: "📍", 
+                    title: "Address", 
+                    content: "Government Engineering College, Vaishali\nShyampur, Mansurpur, Bidupur, Vaishali - 844115",
+                    gradient: "from-blue-500/10 to-cyan-500/10",
+                    border: "border-blue-400/30"
+                  },
+                  { 
+                    icon: "📞", 
+                    title: "Phone Numbers", 
+                    content: "Administrative: 06229-297002\nAdmission: 7677159801, 8404910378\nHostel: 7033690577, 9934940716",
+                    gradient: "from-emerald-500/10 to-teal-500/10",
+                    border: "border-emerald-400/30"
+                  },
+                  { 
+                    icon: "📧", 
+                    title: "Email", 
+                    content: "principalgecvaishali@gmail.com\ngec-vaishali-bih@gov.in",
+                    gradient: "from-purple-500/10 to-indigo-500/10",
+                    border: "border-purple-400/30"
+                  }
+                ].map((contact, index) => (
+                  <div 
+                    key={index}
+                    className={`group p-6 bg-gradient-to-r ${contact.gradient} backdrop-blur-sm rounded-2xl border ${contact.border} hover:shadow-xl transition-all duration-500 animate-fade-in-up`}
+                    style={{ animationDelay: `${index * 200}ms` }}
+                  >
+                    <div className="flex items-start space-x-4">
+                      <div className="text-3xl group-hover:scale-110 group-hover:rotate-12 transition-all duration-500">
+                        {contact.icon}
+                      </div>
+                      <div>
+                        <h4 className="font-bold text-gray-800 mb-3 text-xl group-hover:text-amber-600 transition-colors duration-300">
+                          {contact.title}
+                        </h4>
+                        <p className="text-gray-600 whitespace-pre-line leading-relaxed group-hover:text-gray-700 transition-colors duration-300">
+                          {contact.content}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            
+            <div className="animate-slide-in-right">
+              <h3 className="text-3xl font-bold mb-8 bg-gradient-to-r from-amber-600 to-orange-600 bg-clip-text text-transparent">
+                Quick Contact
+              </h3>
+              <form className="space-y-6">
+                {[
+                  { placeholder: "Your Name", type: "text" },
+                  { placeholder: "Your Email", type: "email" },
+                  { placeholder: "Your Phone", type: "tel" }
+                ].map((field, index) => (
+                  <div key={index} className="animate-fade-in-up" style={{ animationDelay: `${index * 100}ms` }}>
+                    <input 
+                      type={field.type}
+                      placeholder={field.placeholder}
+                      className="w-full p-4 bg-white/80 backdrop-blur-sm border border-amber-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition-all duration-300 transform focus:scale-105 shadow-lg focus:shadow-xl"
+                    />
+                  </div>
+                ))}
+                
+                <div className="animate-fade-in-up" style={{ animationDelay: "300ms" }}>
+                  <textarea 
+                    placeholder="Your Message" 
+                    rows={6}
+                    className="w-full p-4 bg-white/80 backdrop-blur-sm border border-amber-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition-all duration-300 transform focus:scale-105 resize-none shadow-lg focus:shadow-xl"
+                  />
+                </div>
+                
+                <button 
+                  type="submit"
+                  className="group relative overflow-hidden w-full bg-gradient-to-r from-amber-400 via-orange-300 to-amber-400 text-black p-4 rounded-xl font-bold text-lg tracking-wide transition-all duration-500 hover:shadow-2xl hover:shadow-amber-500/25 hover:scale-105 animate-fade-in-up"
+                  style={{ animationDelay: "400ms" }}
+                >
+                  <span className="relative z-10 flex items-center justify-center">
+                    Send Message
+                    <svg className="ml-2 w-5 h-5 transition-transform duration-300 group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                    </svg>
+                  </span>
+                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent -skew-x-12 translate-x-[-100%] group-hover:translate-x-[200%] transition-transform duration-1000" />
+                </button>
+              </form>
+            </div>
           </div>
         </div>
 
@@ -1016,17 +812,139 @@ export default function Home() {
 </div>
 <div className="min-h-screen flex flex-col"></div>
 
-      {/* Footer */}
-      <footer className="bg-gray-800 text-white py-8">
-        <div className="container mx-auto px-4 text-center">
-          <p className="mb-4">© 2025 GEC Vaishali Hostel Management System. All rights reserved.</p>
-          <div className="flex justify-center space-x-6">
-            <a href="#" className="hover:text-blue-400">Privacy Policy</a>
-            <a href="#" className="hover:text-blue-400">Terms of Service</a>
-            <a href="#" className="hover:text-blue-400">Support</a>
+      {/* Premium Footer */}
+      <footer className="relative bg-gradient-to-br from-slate-900 via-gray-900 to-black text-white py-20 overflow-hidden">
+        <div className="absolute inset-0">
+          <div className="absolute top-0 left-1/4 w-96 h-96 bg-gradient-to-br from-amber-400/5 to-orange-400/5 rounded-full blur-3xl" />
+          <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-gradient-to-tl from-amber-400/5 to-orange-400/5 rounded-full blur-3xl" />
+        </div>
+        
+        <div className="relative z-10 max-w-7xl mx-auto px-6 text-center">
+          <div className="mb-12 animate-fade-in-up">
+            <div className="w-20 h-20 bg-gradient-to-br from-amber-400 via-orange-300 to-amber-400 rounded-full flex items-center justify-center mx-auto mb-6 shadow-2xl animate-pulse-gold">
+              <span className="text-black font-bold text-2xl">🏛️</span>
+            </div>
+            <h3 className="text-2xl font-bold mb-3 bg-gradient-to-r from-white via-amber-200 to-white bg-clip-text text-transparent">
+              GEC Vaishali Hostel
+            </h3>
+            <p className="text-gray-400 font-light text-lg">Excellence in Engineering Education</p>
+          </div>
+          
+          <div className="mb-12 animate-fade-in-up delay-200">
+            <p className="text-gray-300 text-lg mb-2">
+              © 2025 GEC Vaishali Hostel Management System. All rights reserved.
+            </p>
+            <p className="text-gray-500 text-sm">
+              Crafted with ❤️ for educational excellence
+            </p>
+          </div>
+          
+          <div className="flex justify-center space-x-12 animate-fade-in-up delay-400">
+            {["Privacy Policy", "Terms of Service", "Support"].map((link, index) => (
+              <a 
+                key={link}
+                href="#" 
+                className="group relative text-gray-400 hover:text-white transition-all duration-300 transform hover:scale-110 font-medium"
+              >
+                {link}
+                <span className="absolute inset-x-0 -bottom-1 h-0.5 bg-gradient-to-r from-amber-400 to-orange-300 transform scale-x-0 group-hover:scale-x-100 transition-transform duration-500" />
+              </a>
+            ))}
           </div>
         </div>
       </footer>
+
+      {/* Custom Premium CSS */}
+      <style jsx>{`
+        @keyframes float-luxury {
+          0%, 100% { transform: translateY(0px) rotate(0deg); }
+          25% { transform: translateY(-20px) rotate(5deg); }
+          50% { transform: translateY(-10px) rotate(-3deg); }
+          75% { transform: translateY(-15px) rotate(2deg); }
+        }
+        
+        @keyframes luxury-gradient {
+          0%, 100% { background-position: 0% 50%; }
+          50% { background-position: 100% 50%; }
+        }
+        
+        @keyframes luxury-gradient-delayed {
+          0%, 100% { background-position: 100% 50%; }
+          50% { background-position: 0% 50%; }
+        }
+        
+        @keyframes pulse-gold {
+          0%, 100% { opacity: 1; box-shadow: 0 0 30px rgba(251, 191, 36, 0.4); }
+          50% { opacity: 0.8; box-shadow: 0 0 60px rgba(251, 191, 36, 0.6); }
+        }
+        
+        @keyframes luxury-badge {
+          0% { transform: translateY(20px); opacity: 0; }
+          100% { transform: translateY(0); opacity: 1; }
+        }
+        
+        @keyframes scroll-indicator {
+          0% { transform: translateY(0); opacity: 1; }
+          100% { transform: translateY(12px); opacity: 0; }
+        }
+        
+        @keyframes bounce-slow {
+          0%, 100% { transform: translateY(0) translateX(-50%); }
+          50% { transform: translateY(-10px) translateX(-50%); }
+        }
+        
+        @keyframes fade-in-up {
+          from { opacity: 0; transform: translateY(30px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes slide-in-left {
+          from { opacity: 0; transform: translateX(-50px); }
+          to { opacity: 1; transform: translateX(0); }
+        }
+        
+        @keyframes slide-in-right {
+          from { opacity: 0; transform: translateX(50px); }
+          to { opacity: 1; transform: translateX(0); }
+        }
+        
+        @keyframes slide-in-up {
+          from { opacity: 0; transform: translateY(50px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes counter-up {
+          from { opacity: 0; transform: scale(0.5); }
+          to { opacity: 1; transform: scale(1); }
+        }
+
+        .animate-float-luxury { animation: float-luxury 6s ease-in-out infinite; }
+        .animate-luxury-gradient { animation: luxury-gradient 8s ease infinite; background-size: 200% 200%; }
+        .animate-luxury-gradient-delayed { animation: luxury-gradient-delayed 8s ease infinite; background-size: 200% 200%; }
+        .animate-pulse-gold { animation: pulse-gold 3s ease-in-out infinite; }
+        .animate-luxury-badge { animation: luxury-badge 1s ease-out; }
+        .animate-scroll-indicator { animation: scroll-indicator 2s ease-in-out infinite; }
+        .animate-bounce-slow { animation: bounce-slow 3s ease-in-out infinite; }
+        .animate-fade-in-up { animation: fade-in-up 0.8s ease-out forwards; }
+        .animate-slide-in-left { animation: slide-in-left 0.8s ease-out; }
+        .animate-slide-in-right { animation: slide-in-right 0.8s ease-out; }
+        .animate-slide-in-up { animation: slide-in-up 0.8s ease-out; }
+        .animate-counter-up { animation: counter-up 0.6s ease-out; }
+        
+        .delay-200 { animation-delay: 200ms; }
+        .delay-400 { animation-delay: 400ms; }
+        .delay-500 { animation-delay: 500ms; }
+        .delay-700 { animation-delay: 700ms; }
+        .delay-1000 { animation-delay: 1000ms; }
+        .delay-1200 { animation-delay: 1200ms; }
+        
+        .bg-luxury-pattern {
+          background-image: radial-gradient(circle at 2px 2px, rgba(251, 191, 36, 0.15) 2px, transparent 0);
+          background-size: 40px 40px;
+        }
+        
+        html { scroll-behavior: smooth; }
+      `}</style>
     </div>
   );
 }
