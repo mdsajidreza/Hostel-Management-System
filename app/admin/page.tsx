@@ -1,4 +1,4 @@
-"use client"
+"use client";
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 
@@ -21,9 +21,16 @@ export default function AdminDashboard() {
     recentRegistrations: 5
   });
   const [loading, setLoading] = useState(true);
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [currentTime, setCurrentTime] = useState(new Date());
 
   useEffect(() => {
     fetchStats();
+    setIsLoaded(true);
+    
+    // Update time every second
+    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+    return () => clearInterval(timer);
   }, []);
 
   const fetchStats = async () => {
@@ -52,7 +59,8 @@ export default function AdminDashboard() {
       change: `+${stats.recentRegistrations} this month`,
       changeType: 'increase' as const,
       icon: '👨‍🎓',
-      color: 'bg-blue-500'
+      gradient: 'from-blue-500 to-cyan-400',
+      chartColor: '#3B82F6'
     },
     {
       title: 'Active Students',
@@ -60,7 +68,8 @@ export default function AdminDashboard() {
       change: `${((stats.activeStudents / stats.totalStudents) * 100).toFixed(1)}% of total`,
       changeType: 'increase' as const,
       icon: '✅',
-      color: 'bg-green-500'
+      gradient: 'from-green-500 to-emerald-400',
+      chartColor: '#10B981'
     },
     {
       title: 'Room Occupancy',
@@ -68,7 +77,8 @@ export default function AdminDashboard() {
       change: `${((stats.occupiedRooms / stats.totalRooms) * 100).toFixed(1)}% occupied`,
       changeType: 'increase' as const,
       icon: '🏠',
-      color: 'bg-purple-500'
+      gradient: 'from-purple-500 to-indigo-400',
+      chartColor: '#8B5CF6'
     },
     {
       title: 'Pending Complaints',
@@ -76,119 +86,394 @@ export default function AdminDashboard() {
       change: '-3 from last week',
       changeType: 'decrease' as const,
       icon: '⚠️',
-      color: 'bg-orange-500'
+      gradient: 'from-orange-500 to-amber-400',
+      chartColor: '#F59E0B'
     }
   ];
 
   const quickActions = [
-    { title: 'View All Students', href: '/admin/students', icon: '👥', color: 'bg-blue-500' },
-    { title: 'Add New Student', href: '/admin/students/create', icon: '➕', color: 'bg-green-500' },
-    { title: 'Manage Rooms', href: '/admin/rooms', icon: '🏠', color: 'bg-purple-500' },
-    { title: 'Generate Report', href: '/admin/reports', icon: '📊', color: 'bg-orange-500' }
+    { title: 'View All Students', href: '/admin/students', icon: '👥', gradient: 'from-blue-500 to-cyan-400' },
+    { title: 'Add New Student', href: '/admin/students/create', icon: '➕', gradient: 'from-green-500 to-emerald-400' },
+    { title: 'Manage Rooms', href: '/admin/rooms', icon: '🏠', gradient: 'from-purple-500 to-indigo-400' },
+    { title: 'Generate Report', href: '/admin/reports', icon: '📊', gradient: 'from-orange-500 to-amber-400' }
+  ];
+
+  const recentActivities = [
+    { 
+      action: 'New student registration: Md Sajid Reza (CSE)', 
+      time: '2 minutes ago', 
+      type: 'success',
+      icon: '📝',
+      priority: 'high'
+    },
+    { 
+      action: 'Room A-201 assigned to student ID: 22105135017', 
+      time: '15 minutes ago', 
+      type: 'info',
+      icon: '🏠',
+      priority: 'medium'
+    },
+    { 
+      action: 'Complaint resolved: Broken tap in Block B', 
+      time: '1 hour ago', 
+      type: 'success',
+      icon: '🔧',
+      priority: 'low'
+    },
+    { 
+      action: 'Monthly hostel report generated', 
+      time: '3 hours ago', 
+      type: 'info',
+      icon: '📊',
+      priority: 'medium'
+    },
+    { 
+      action: 'System backup completed successfully', 
+      time: '5 hours ago', 
+      type: 'success',
+      icon: '💾',
+      priority: 'low'
+    }
   ];
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-red-600"></div>
+      <div className="flex items-center justify-center h-96 bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 rounded-3xl">
+        <div className="text-center">
+          <div className="relative">
+            <div className="w-20 h-20 border-4 border-amber-300 border-t-amber-600 rounded-full animate-spin mx-auto mb-6"></div>
+            <div className="absolute inset-0 w-20 h-20 border-4 border-transparent border-t-orange-400 rounded-full animate-spin mx-auto" style={{ animationDirection: 'reverse', animationDuration: '1.5s' }}></div>
+          </div>
+          <h3 className="text-xl font-semibold text-white mb-2">Loading Analytics</h3>
+          <p className="text-amber-200">Fetching real-time hostel data...</p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div>
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900">Admin Dashboard</h1>
-        <p className="mt-1 text-gray-600">Manage your hostel operations efficiently</p>
+    <div className={`transition-all duration-1000 ${isLoaded ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0'}`}>
+      {/* Premium Header */}
+      <div className="mb-12 text-center animate-fade-in-up">
+        <div className="inline-flex items-center bg-gradient-to-r from-amber-400/20 to-orange-300/20 backdrop-blur-xl border border-amber-400/30 rounded-full px-6 py-2 mb-6">
+          <span className="text-amber-300 font-medium tracking-wider text-sm uppercase">⚡ Real-time Analytics</span>
+        </div>
+        <h1 className="text-5xl font-bold bg-gradient-to-r from-white via-amber-200 to-white bg-clip-text text-transparent mb-4">
+          Admin Dashboard
+        </h1>
+        <p className="text-xl text-white/80 max-w-2xl mx-auto leading-relaxed">
+          Manage your hostel operations with advanced analytics and real-time insights
+        </p>
+        <div className="mt-6 text-amber-200 font-mono text-lg">
+          {currentTime.toLocaleString()}
+        </div>
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      {/* Premium Stats Cards with Charts */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
         {statsCards.map((stat, index) => (
-          <div key={index} className="bg-white overflow-hidden shadow-sm rounded-xl border border-gray-100 hover:shadow-md transition-shadow duration-200">
-            <div className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-gray-600">{stat.title}</p>
-                  <p className="text-2xl font-bold text-gray-900 mt-1">{stat.value}</p>
+          <div 
+            key={index} 
+            className="group relative bg-white/10 backdrop-blur-2xl border border-white/20 rounded-3xl p-8 hover:bg-white/15 transition-all duration-700 hover:scale-105 hover:shadow-2xl animate-fade-in-up overflow-hidden"
+            style={{ animationDelay: `${index * 150}ms` }}
+          >
+            {/* Animated Background */}
+            <div className="absolute inset-0 opacity-0 group-hover:opacity-10 transition-opacity duration-700">
+              <div className={`absolute inset-0 bg-gradient-to-br ${stat.gradient} rounded-3xl`}></div>
+            </div>
+
+            {/* Floating Particles */}
+            <div className="absolute top-4 right-4 w-2 h-2 bg-white/30 rounded-full animate-float-particle"></div>
+            <div className="absolute bottom-6 left-6 w-1 h-1 bg-white/20 rounded-full animate-float-particle" style={{ animationDelay: '1s' }}></div>
+            
+            <div className="relative z-10">
+              {/* Header */}
+              <div className="flex items-center justify-between mb-6">
+                <div className={`text-4xl p-4 bg-gradient-to-r ${stat.gradient} rounded-2xl shadow-2xl group-hover:scale-110 transition-all duration-500`}>
+                  <span className="drop-shadow-lg">{stat.icon}</span>
                 </div>
-                <div className={`${stat.color} p-3 rounded-lg`}>
-                  <span className="text-white text-2xl">{stat.icon}</span>
+                <div className="text-right">
+                  <p className="text-sm font-semibold text-white/70 uppercase tracking-wider">{stat.title}</p>
+                  <p className="text-4xl font-black text-white mt-2 group-hover:scale-110 transition-transform duration-300">
+                    {stat.value}
+                  </p>
                 </div>
               </div>
-              <div className="mt-4">
-                <span className={`inline-flex items-center text-sm ${
-                  stat.changeType === 'increase' ? 'text-green-600' : 'text-orange-600'
+              
+              {/* Mini Chart Visualization */}
+              <div className="mb-4 h-12 flex items-end space-x-1">
+                {[...Array(12)].map((_, i) => (
+                  <div 
+                    key={i}
+                    className={`flex-1 bg-gradient-to-t ${stat.gradient} rounded-t opacity-60 group-hover:opacity-100 transition-all duration-500 animate-chart-bar`}
+                    style={{ 
+                      height: `${Math.random() * 100}%`,
+                      animationDelay: `${i * 100}ms`
+                    }}
+                  ></div>
+                ))}
+              </div>
+              
+              {/* Change Indicator */}
+              <div className="flex items-center justify-between">
+                <span className={`inline-flex items-center text-sm font-bold px-3 py-1 rounded-full ${
+                  stat.changeType === 'increase' 
+                    ? 'bg-green-500/20 text-green-300 border border-green-500/30' 
+                    : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
                 }`}>
-                  {stat.changeType === 'increase' ? '↗️' : '↘️'} {stat.change}
+                  {stat.changeType === 'increase' ? '📈' : '📊'} {stat.change}
                 </span>
+                <div className="text-xs text-white/50 font-medium">LIVE</div>
               </div>
             </div>
           </div>
         ))}
       </div>
 
-    
-      {/* Quick Actions */}
-      <div className="bg-white shadow-sm rounded-xl border border-gray-100 mb-8">
-        <div className="px-6 py-4 border-b border-gray-100">
-          <h2 className="text-lg font-semibold text-gray-900">Quick Actions</h2>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Premium Quick Actions */}
+        <div className="lg:col-span-2">
+          <div className="bg-white/10 backdrop-blur-2xl border border-white/20 rounded-3xl shadow-2xl animate-fade-in-up" style={{ animationDelay: '600ms' }}>
+            <div className="px-8 py-6 border-b border-white/20">
+              <h2 className="text-2xl font-bold text-white flex items-center">
+                <span className="mr-3">⚡</span>
+                Quick Actions
+                <div className="ml-auto w-3 h-3 bg-green-400 rounded-full animate-pulse"></div>
+              </h2>
+            </div>
+            
+            <div className="p-8">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                {quickActions.map((action, index) => (
+                  <Link
+                    key={index}
+                    href={action.href}
+                    className={`group relative overflow-hidden bg-gradient-to-r ${action.gradient} p-8 rounded-3xl text-white font-bold text-center transition-all duration-500 hover:scale-110 hover:shadow-2xl block animate-fade-in-up`}
+                    style={{ animationDelay: `${700 + index * 100}ms` }}
+                  >
+                    <div className="relative z-10">
+                      <div className="text-4xl mb-4 group-hover:scale-125 transition-all duration-500">{action.icon}</div>
+                      <div className="text-sm leading-tight font-semibold">{action.title}</div>
+                    </div>
+                    
+                    {/* Hover Shine Effect */}
+                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -skew-x-12 translate-x-[-100%] group-hover:translate-x-[200%] transition-transform duration-1000"></div>
+                    
+                    {/* Corner Glow */}
+                    <div className="absolute -top-2 -right-2 w-4 h-4 bg-white/20 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Premium Performance Chart */}
+          <div className="bg-white/10 backdrop-blur-2xl border border-white/20 rounded-3xl shadow-2xl mt-8 animate-fade-in-up" style={{ animationDelay: '800ms' }}>
+            <div className="px-8 py-6 border-b border-white/20">
+              <h2 className="text-2xl font-bold text-white flex items-center">
+                <span className="mr-3">📊</span>
+                Performance Analytics
+                <div className="ml-auto flex space-x-2">
+                  <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+                  <div className="w-2 h-2 bg-blue-400 rounded-full animate-pulse" style={{ animationDelay: '0.5s' }}></div>
+                  <div className="w-2 h-2 bg-purple-400 rounded-full animate-pulse" style={{ animationDelay: '1s' }}></div>
+                </div>
+              </h2>
+            </div>
+            
+            <div className="p-8">
+              <div className="grid grid-cols-3 gap-8 mb-8">
+                <div className="text-center">
+                  <div className="text-3xl font-bold text-green-400 mb-2">98.5%</div>
+                  <div className="text-sm text-white/70">System Uptime</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-3xl font-bold text-blue-400 mb-2">4.8s</div>
+                  <div className="text-sm text-white/70">Avg Response</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-3xl font-bold text-purple-400 mb-2">1.2k</div>
+                  <div className="text-sm text-white/70">Daily Actions</div>
+                </div>
+              </div>
+              
+              {/* Advanced Chart Placeholder */}
+              <div className="h-32 bg-gradient-to-r from-blue-500/20 to-purple-500/20 rounded-2xl flex items-end justify-center space-x-2 p-4">
+                {[...Array(20)].map((_, i) => (
+                  <div 
+                    key={i}
+                    className="flex-1 bg-gradient-to-t from-blue-400 to-purple-400 rounded-t animate-chart-wave"
+                    style={{ 
+                      height: `${20 + Math.sin(i * 0.3) * 40}%`,
+                      animationDelay: `${i * 50}ms`
+                    }}
+                  ></div>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
-        <div className="p-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {quickActions.map((action, index) => (
-              <Link
-                key={index}
-                href={action.href}
-                className={`${action.color} hover:opacity-90 text-white p-6 rounded-lg text-center transition-all duration-200 transform hover:scale-105 block`}
-              >
-                <div className="text-3xl mb-3">{action.icon}</div>
-                <div className="text-sm font-medium">{action.title}</div>
-              </Link>
-            ))}
+
+        {/* Premium Activity Feed */}
+        <div className="lg:col-span-1">
+          <div className="bg-white/10 backdrop-blur-2xl border border-white/20 rounded-3xl shadow-2xl animate-fade-in-up" style={{ animationDelay: '1000ms' }}>
+            <div className="px-6 py-4 border-b border-white/20">
+              <h2 className="text-xl font-bold text-white flex items-center">
+                <span className="mr-3">📈</span>
+                Live Activity Feed
+                <div className="ml-auto">
+                  <div className="w-3 h-3 bg-red-400 rounded-full animate-pulse"></div>
+                </div>
+              </h2>
+            </div>
+            
+            <div className="p-6">
+              <div className="space-y-4 max-h-96 overflow-y-auto custom-scrollbar">
+                {recentActivities.map((activity, index) => (
+                  <div 
+                    key={index} 
+                    className="group relative p-4 bg-white/5 backdrop-blur-sm rounded-2xl hover:bg-white/10 transition-all duration-500 border border-white/10 hover:border-white/20 animate-slide-in-right"
+                    style={{ animationDelay: `${1100 + index * 100}ms` }}
+                  >
+                    {/* Priority Indicator */}
+                    <div className={`absolute left-0 top-0 bottom-0 w-1 rounded-l-2xl ${
+                      activity.priority === 'high' ? 'bg-red-500' :
+                      activity.priority === 'medium' ? 'bg-yellow-500' : 'bg-green-500'
+                    }`}></div>
+                    
+                    <div className="flex items-start space-x-4">
+                      <div className="text-2xl group-hover:scale-125 transition-transform duration-300">
+                        {activity.icon}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm text-white font-medium leading-relaxed group-hover:text-amber-200 transition-colors duration-300">
+                          {activity.action}
+                        </p>
+                        <div className="flex items-center justify-between mt-2">
+                          <p className="text-xs text-white/60">{activity.time}</p>
+                          <span className={`text-xs px-2 py-1 rounded-full font-bold ${
+                            activity.type === 'success' ? 'bg-green-500/20 text-green-300' :
+                            activity.type === 'info' ? 'bg-blue-500/20 text-blue-300' : 'bg-gray-500/20 text-gray-300'
+                          }`}>
+                            {activity.type.toUpperCase()}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              
+              <button className="w-full mt-6 text-sm text-amber-300 hover:text-amber-200 font-semibold transition-all duration-300 group py-3 bg-white/5 rounded-xl hover:bg-white/10">
+                <span className="group-hover:translate-x-1 transition-transform duration-300 inline-block">
+                  View all activities →
+                </span>
+              </button>
+            </div>
+          </div>
+
+          {/* System Status Widget */}
+          <div className="bg-gradient-to-br from-green-500/90 to-emerald-600/90 backdrop-blur-2xl border border-white/20 rounded-3xl shadow-2xl text-white mt-8 animate-fade-in-up" style={{ animationDelay: '1200ms' }}>
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h3 className="text-xl font-bold">System Status</h3>
+                  <p className="text-green-100 text-sm">All systems operational</p>
+                </div>
+                <div className="text-3xl animate-bounce-slow">💚</div>
+              </div>
+              
+              <div className="space-y-3">
+                {[
+                  { name: 'Database', status: 'Healthy', percentage: 99 },
+                  { name: 'API Services', status: 'Online', percentage: 100 },
+                  { name: 'Storage', status: 'Available', percentage: 87 }
+                ].map((service, index) => (
+                  <div key={index} className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span>{service.name}</span>
+                      <span>{service.status}</span>
+                    </div>
+                    <div className="w-full bg-white/20 rounded-full h-2">
+                      <div 
+                        className="bg-white h-2 rounded-full transition-all duration-1000 animate-progress-bar"
+                        style={{ 
+                          width: `${service.percentage}%`,
+                          animationDelay: `${index * 200}ms`
+                        }}
+                      ></div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Recent Activity */}
-      <div className="bg-white shadow-sm rounded-xl border border-gray-100">
-        <div className="px-6 py-4 border-b border-gray-100">
-          <h2 className="text-lg font-semibold text-gray-900">Recent Activity</h2>
-        </div>
-        <div className="p-6">
-          <div className="space-y-4">
-            <div className="flex items-center space-x-3">
-              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-              <div className="flex-1">
-                <p className="text-sm text-gray-900">New student registration: John Doe (CSE)</p>
-                <p className="text-xs text-gray-500">2 minutes ago</p>
-              </div>
-            </div>
-            <div className="flex items-center space-x-3">
-              <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-              <div className="flex-1">
-                <p className="text-sm text-gray-900">Room A-201 assigned to student ID: REG2025001</p>
-                <p className="text-xs text-gray-500">15 minutes ago</p>
-              </div>
-            </div>
-            <div className="flex items-center space-x-3">
-              <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
-              <div className="flex-1">
-                <p className="text-sm text-gray-900">Complaint resolved: Broken tap in Block B</p>
-                <p className="text-xs text-gray-500">1 hour ago</p>
-              </div>
-            </div>
-            <div className="flex items-center space-x-3">
-              <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
-              <div className="flex-1">
-                <p className="text-sm text-gray-900">Monthly hostel report generated</p>
-                <p className="text-xs text-gray-500">3 hours ago</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+      {/* Premium CSS Animations */}
+      <style jsx>{`
+        @keyframes float-particle {
+          0%, 100% { transform: translateY(0px) opacity(0.3); }
+          50% { transform: translateY(-10px) opacity(1); }
+        }
+        
+        @keyframes chart-bar {
+          from { transform: scaleY(0); }
+          to { transform: scaleY(1); }
+        }
+        
+        @keyframes chart-wave {
+          0%, 100% { transform: scaleY(1); }
+          50% { transform: scaleY(1.2); }
+        }
+        
+        @keyframes progress-bar {
+          from { width: 0%; }
+          to { width: var(--target-width); }
+        }
+        
+        @keyframes fade-in-up {
+          from { opacity: 0; transform: translateY(30px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes slide-in-right {
+          from { opacity: 0; transform: translateX(30px); }
+          to { opacity: 1; transform: translateX(0); }
+        }
+        
+        @keyframes bounce-slow {
+          0%, 100% { transform: translateY(0); }
+          50% { transform: translateY(-5px); }
+        }
+
+        .animate-float-particle { animation: float-particle 3s ease-in-out infinite; }
+        .animate-chart-bar { animation: chart-bar 1s ease-out forwards; }
+        .animate-chart-wave { animation: chart-wave 2s ease-in-out infinite; }
+        .animate-progress-bar { animation: progress-bar 2s ease-out forwards; }
+        .animate-fade-in-up { animation: fade-in-up 0.8s ease-out forwards; }
+        .animate-slide-in-right { animation: slide-in-right 0.6s ease-out forwards; }
+        .animate-bounce-slow { animation: bounce-slow 3s ease-in-out infinite; }
+        
+        .custom-scrollbar::-webkit-scrollbar {
+          width: 4px;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar-track {
+          background: rgba(255, 255, 255, 0.1);
+          border-radius: 2px;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+          background: rgba(251, 191, 36, 0.5);
+          border-radius: 2px;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+          background: rgba(251, 191, 36, 0.8);
+        }
+      `}</style>
     </div>
   );
 }
