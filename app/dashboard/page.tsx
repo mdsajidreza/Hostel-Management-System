@@ -27,45 +27,6 @@ interface StatsCard {
   gradient: string;
 }
 
-// Fixed particle positions to avoid hydration mismatch
-const FIXED_PARTICLES = Array.from({ length: 20 }, (_, i) => ({
-  id: i,
-  left: (i * 37) % 100, // Deterministic positioning
-  top: (i * 23) % 100,
-  delay: (i * 0.3) % 5,
-  duration: 4 + (i % 3)
-}));
-
-const LOADING_PARTICLES = Array.from({ length: 25 }, (_, i) => ({
-  id: i,
-  left: (i * 41) % 100,
-  top: (i * 29) % 100,
-  delay: (i * 0.2) % 4,
-  duration: 3 + (i % 2)
-}));
-
-// Animation Hook for Number Counter
-const useCountUp = (end: number, duration: number = 2000) => {
-  const [count, setCount] = useState(0);
-  
-  useEffect(() => {
-    let startTime: number;
-    const animate = (currentTime: number) => {
-      if (!startTime) startTime = currentTime;
-      const progress = Math.min((currentTime - startTime) / duration, 1);
-      setCount(Math.floor(progress * end));
-      
-      if (progress < 1) {
-        requestAnimationFrame(animate);
-      }
-    };
-    
-    requestAnimationFrame(animate);
-  }, [end, duration]);
-  
-  return count;
-};
-
 export default function Dashboard() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -73,14 +34,7 @@ export default function Dashboard() {
   const [currentTime, setCurrentTime] = useState(new Date());
   const router = useRouter();
 
-  // Sample animated stats
-  const animatedStudents = useCountUp(420, 2000);
-  const animatedRooms = useCountUp(25, 1800);
-  const animatedComplaints = useCountUp(8, 1500);
-  const animatedRevenue = useCountUp(240000, 2500);
-
   useEffect(() => {
-    setIsMounted(true);
     fetchUser();
     setIsLoaded(true);
     
@@ -91,46 +45,19 @@ export default function Dashboard() {
 
   const fetchUser = async () => {
     try {
-      setTimeout(async () => {
-        const response = await fetch('/api/auth/me');
-        const data = await response.json();
+      const response = await fetch('/api/auth/me');
+      const data = await response.json();
 
-        if (response.ok) {
-          setUser(data.user);
-        } else {
-          // Demo data for presentation
-          setUser({
-            id: '1',
-            firstName: 'Rahul',
-            lastName: 'Kumar',
-            email: 'rahul.kumar@student.gecvaishali.ac.in',
-            userType: 'student',
-            registrationNumber: 'REG2025001',
-            branch: 'computer-science',
-            yearOfStudy: 3,
-            phone: '+91 9876543210',
-            roomPreference: 'single',
-            isActive: true
-          });
-        }
-      }, 1500);
+      if (response.ok) {
+        setUser(data.user);
+      } else {
+        router.push('/auth');
+      }
     } catch (error) {
       console.error('Error fetching user:', error);
-      setUser({
-        id: '1',
-        firstName: 'Rahul',
-        lastName: 'Kumar',
-        email: 'rahul.kumar@student.gecvaishali.ac.in',
-        userType: 'student',
-        registrationNumber: 'REG2025001',
-        branch: 'computer-science',
-        yearOfStudy: 3,
-        phone: '+91 9876543210',
-        roomPreference: 'single',
-        isActive: true
-      });
+      router.push('/auth');
     } finally {
-      setTimeout(() => setLoading(false), 2000);
+      setLoading(false);
     }
   };
 
@@ -140,7 +67,6 @@ export default function Dashboard() {
       router.push('/');
     } catch (error) {
       console.error('Error logging out:', error);
-      router.push('/');
     }
   };
 
@@ -158,14 +84,14 @@ export default function Dashboard() {
         {
           title: 'Mess Fees',
           value: '₹2,500',
-          change: 'Due: Oct 15',
+          change: 'Due: 15 Oct',
           changeType: 'decrease',
           icon: '🍽️',
           gradient: 'from-orange-500 to-amber-400'
         },
         {
           title: 'Complaints',
-          value: '2 Active',
+          value: '2',
           change: '1 Resolved',
           changeType: 'increase',
           icon: '⚠️',
@@ -184,7 +110,7 @@ export default function Dashboard() {
       return [
         {
           title: 'Total Students',
-          value: animatedStudents.toString(),
+          value: '420',
           change: '+12 this month',
           changeType: 'increase',
           icon: '👥',
@@ -192,15 +118,15 @@ export default function Dashboard() {
         },
         {
           title: 'Available Rooms',
-          value: animatedRooms.toString(),
+          value: '25',
           change: 'Out of 150',
           changeType: 'decrease',
           icon: '🏠',
           gradient: 'from-blue-500 to-cyan-400'
         },
         {
-          title: 'Pending Issues',
-          value: animatedComplaints.toString(),
+          title: 'Pending Complaints',
+          value: '8',
           change: '-3 from last week',
           changeType: 'increase',
           icon: '⚠️',
@@ -208,7 +134,7 @@ export default function Dashboard() {
         },
         {
           title: 'Revenue',
-          value: `₹${(animatedRevenue/1000).toFixed(1)}K`,
+          value: '₹2.4L',
           change: '+8.5% from last month',
           changeType: 'increase',
           icon: '💰',
@@ -295,18 +221,6 @@ export default function Dashboard() {
       ];
     }
   };
-
-  // Don't render particles until mounted to prevent hydration mismatch
-  if (!isMounted) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900">
-        <div className="text-center">
-          <div className="w-16 h-16 border-4 border-transparent bg-gradient-to-r from-blue-400 to-purple-600 rounded-full animate-spin mx-auto"></div>
-          <p className="mt-4 text-white">Loading...</p>
-        </div>
-      </div>
-    );
-  }
 
   if (loading) {
     return (
@@ -446,10 +360,6 @@ export default function Dashboard() {
                       {stat.changeType === 'increase' ? '↗️' : '📅'} {stat.change}
                     </span>
                   </div>
-                  <div className="w-px h-4 bg-gray-300"></div>
-                  <span className="text-sm text-gray-500">
-                    Last updated: {currentTime && new Date().toLocaleString()}
-                  </span>
                 </div>
               </div>
             ))}
@@ -675,92 +585,6 @@ export default function Dashboard() {
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-
-        {/* Enhanced Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {statsData.map((stat, index) => (
-            <div
-              key={index}
-              className={`transform transition-all duration-1000 delay-${400 + index * 100} ${isVisible ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0'}`}
-            >
-              <div className="group bg-white/90 backdrop-blur-xl rounded-3xl p-6 shadow-2xl border border-white/50 hover:shadow-3xl transition-all duration-500 transform hover:-translate-y-3 hover:rotate-1 relative overflow-hidden">
-                {/* Background Gradient Animation */}
-                <div className={`absolute inset-0 bg-gradient-to-br ${stat.gradient} opacity-0 group-hover:opacity-10 transition-all duration-500`}></div>
-                
-                {/* Circular Progress */}
-                <div className="absolute top-4 right-4">
-                  <div className="relative w-16 h-16">
-                    <svg className="w-16 h-16 transform -rotate-90" viewBox="0 0 36 36">
-                      <path
-                        className="text-gray-200"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        fill="none"
-                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                      />
-                      <path
-                        className={`${stat.textColor} transition-all duration-2000`}
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        fill="none"
-                        strokeDasharray={`${stat.percentage}, 100`}
-                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                      />
-                    </svg>
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <span className="text-2xl group-hover:animate-bounce">{stat.icon}</span>
-                    </div>
-                  </div>
-                </div>
-                
-                <div className="relative space-y-4">
-                  <div className="space-y-2">
-                    <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wider">
-                      {stat.title}
-                    </h3>
-                    <p className="text-3xl font-black text-gray-800 group-hover:scale-110 transition-transform duration-300">
-                      {stat.value}
-                    </p>
-                  </div>
-                  
-                  <div className="flex items-center justify-between pt-2">
-                    <span className={`inline-flex items-center text-sm font-bold ${
-                      stat.changeType === 'increase' ? 'text-emerald-600' : 'text-orange-600'
-                    }`}>
-                      <span className="animate-bounce mr-1">
-                        {stat.changeType === 'increase' ? '↗️' : '📅'}
-                      </span>
-                      {stat.change}
-                    </span>
-                  </div>
-                  
-                  {/* Animated Progress Bar */}
-                  <div className="pt-4">
-                    <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
-                      <div 
-                        className={`h-full bg-gradient-to-r ${stat.gradient} rounded-full transition-all duration-2000 ease-out`}
-                        style={{ width: `${stat.percentage}%` }}
-                      ></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Rest of the component continues with the same pattern... */}
-        {/* I'll truncate here as the remaining components follow the same fixed particle pattern */}
-        
-        {/* Main Content Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Profile and Quick Actions */}
-          <div className="lg:col-span-2 space-y-8">
-            {/* Profile Card and Quick Actions would continue here with the same structure */}
-            {/* For brevity, I'm not including all the remaining JSX */}
           </div>
         </div>
       </div>

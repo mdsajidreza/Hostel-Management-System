@@ -18,15 +18,6 @@ interface FormData {
   roomNumber: string;
 }
 
-// Fixed particle positions to avoid hydration mismatch
-const BACKGROUND_PARTICLES = Array.from({ length: 15 }, (_, i) => ({
-  id: i,
-  left: (i * 43) % 100,
-  top: (i * 31) % 100,
-  delay: (i * 0.4) % 5,
-  duration: 4 + (i % 3)
-}));
-
 export default function Auth() {
   const [isLogin, setIsLogin] = useState(true);
   const [userType, setUserType] = useState('student');
@@ -84,7 +75,6 @@ export default function Auth() {
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
-    
     if (isLogin) {
       setLoginData(prev => ({ ...prev, [name]: value }));
     } else {
@@ -112,7 +102,7 @@ export default function Auth() {
         setSuccess('Login successful! Redirecting...');
         setTimeout(() => {
           window.location.href = '/dashboard';
-        }, 1500);
+        }, 1000);
       } else {
         setError(data.error || 'Login failed');
       }
@@ -135,12 +125,6 @@ export default function Auth() {
       return;
     }
 
-    if (passwordStrength < 75) {
-      setError('Please choose a stronger password');
-      setLoading(false);
-      return;
-    }
-
     try {
       const response = await fetch('/api/auth/register', {
         method: 'POST',
@@ -155,7 +139,7 @@ export default function Auth() {
         setSuccess('Registration successful! Redirecting...');
         setTimeout(() => {
           window.location.href = '/dashboard';
-        }, 1500);
+        }, 1000);
       } else {
         setError(data.error || 'Registration failed');
       }

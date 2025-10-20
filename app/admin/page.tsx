@@ -11,28 +11,6 @@ interface AdminStats {
   recentRegistrations: number;
 }
 
-// Animation utility function
-const useCountUp = (end: number, duration: number = 2000) => {
-  const [count, setCount] = useState(0);
-  
-  useEffect(() => {
-    let startTime: number;
-    const animate = (currentTime: number) => {
-      if (!startTime) startTime = currentTime;
-      const progress = Math.min((currentTime - startTime) / duration, 1);
-      setCount(Math.floor(progress * end));
-      
-      if (progress < 1) {
-        requestAnimationFrame(animate);
-      }
-    };
-    
-    requestAnimationFrame(animate);
-  }, [end, duration]);
-  
-  return count;
-};
-
 export default function AdminDashboard() {
   const [stats, setStats] = useState<AdminStats>({
     totalStudents: 0,
@@ -57,44 +35,27 @@ export default function AdminDashboard() {
 
   const fetchStats = async () => {
     try {
-      // Simulate API delay for better loading animation
-      setTimeout(async () => {
-        const response = await fetch('/api/admin/students');
-        const data = await response.json();
-        
-        if (response.ok) {
-          setStats(prev => ({
-            ...prev,
-            totalStudents: data.pagination.total || 247,
-            activeStudents: data.data?.filter((student: any) => student.isActive).length || 231
-          }));
-        } else {
-          // Fallback data for demo
-          setStats(prev => ({
-            ...prev,
-            totalStudents: 247,
-            activeStudents: 231
-          }));
-        }
-      }, 1500);
+      const response = await fetch('/api/admin/students');
+      const data = await response.json();
+      
+      if (response.ok) {
+        setStats(prev => ({
+          ...prev,
+          totalStudents: data.pagination.total,
+          activeStudents: data.data.filter((student: any) => student.isActive).length
+        }));
+      }
     } catch (error) {
       console.error('Error fetching stats:', error);
-      // Set demo data
-      setStats(prev => ({
-        ...prev,
-        totalStudents: 247,
-        activeStudents: 231
-      }));
     } finally {
-      setTimeout(() => setLoading(false), 1800);
+      setLoading(false);
     }
   };
 
   const statsCards = [
     {
       title: 'Total Students',
-      value: animatedTotalStudents,
-      actualValue: stats.totalStudents,
+      value: stats.totalStudents,
       change: `+${stats.recentRegistrations} this month`,
       changeType: 'increase' as const,
       icon: '👨‍🎓',
@@ -103,8 +64,7 @@ export default function AdminDashboard() {
     },
     {
       title: 'Active Students',
-      value: animatedActiveStudents,
-      actualValue: stats.activeStudents,
+      value: stats.activeStudents,
       change: `${((stats.activeStudents / stats.totalStudents) * 100).toFixed(1)}% of total`,
       changeType: 'increase' as const,
       icon: '✅',
@@ -113,8 +73,7 @@ export default function AdminDashboard() {
     },
     {
       title: 'Room Occupancy',
-      value: `${animatedOccupiedRooms}/${stats.totalRooms}`,
-      actualValue: stats.occupiedRooms,
+      value: `${stats.occupiedRooms}/${stats.totalRooms}`,
       change: `${((stats.occupiedRooms / stats.totalRooms) * 100).toFixed(1)}% occupied`,
       changeType: 'increase' as const,
       icon: '🏠',
@@ -122,9 +81,8 @@ export default function AdminDashboard() {
       chartColor: '#8B5CF6'
     },
     {
-      title: 'Pending Issues',
-      value: animatedComplaints,
-      actualValue: stats.pendingComplaints,
+      title: 'Pending Complaints',
+      value: stats.pendingComplaints,
       change: '-3 from last week',
       changeType: 'decrease' as const,
       icon: '⚠️',
