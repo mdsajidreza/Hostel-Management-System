@@ -4,30 +4,23 @@ import User from '@/lib/models/User';
 import { getTokenFromRequest, verifyToken } from '@/lib/jwt';
 
 // Get single student
-export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
+    const { id } = await context.params;
     await connectDB();
 
     const token = getTokenFromRequest(request);
-    if (!token) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const payload = await verifyToken(token);
-    if (!payload || payload.userType !== 'admin') {
+    if (!payload || payload.userType !== 'admin')
       return NextResponse.json({ error: 'Admin access required' }, { status: 403 });
-    }
 
-    const student = await User.findById(params.id).select('-password');
-    if (!student || student.userType !== 'student') {
+    const student = await User.findById(id).select('-password');
+    if (!student || student.userType !== 'student')
       return NextResponse.json({ error: 'Student not found' }, { status: 404 });
-    }
 
-    return NextResponse.json({
-      success: true,
-      data: student
-    });
-
+    return NextResponse.json({ success: true, data: student });
   } catch (error: any) {
     console.error('Error fetching student:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
@@ -35,29 +28,25 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
 }
 
 // Update student
-export async function PUT(request: NextRequest, { params }: { params: { id: string } }) {
+export async function PUT(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
+    const { id } = await context.params;
     await connectDB();
 
     const token = getTokenFromRequest(request);
-    if (!token) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const payload = await verifyToken(token);
-    if (!payload || payload.userType !== 'admin') {
+    if (!payload || payload.userType !== 'admin')
       return NextResponse.json({ error: 'Admin access required' }, { status: 403 });
-    }
 
     const body = await request.json();
     const { firstName, lastName, email, phone, branch, yearOfStudy, roomPreference, isActive } = body;
 
-    const student = await User.findById(params.id);
-    if (!student || student.userType !== 'student') {
+    const student = await User.findById(id);
+    if (!student || student.userType !== 'student')
       return NextResponse.json({ error: 'Student not found' }, { status: 404 });
-    }
 
-    // Update student fields
     if (firstName) student.firstName = firstName;
     if (lastName) student.lastName = lastName;
     if (email) student.email = email;
@@ -72,9 +61,8 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
     return NextResponse.json({
       success: true,
       message: 'Student updated successfully',
-      data: student
+      data: student,
     });
-
   } catch (error: any) {
     console.error('Error updating student:', error);
     return NextResponse.json({ error: error.message || 'Internal server error' }, { status: 500 });
@@ -82,32 +70,25 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
 }
 
 // Delete student
-export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
+    const { id } = await context.params;
     await connectDB();
 
     const token = getTokenFromRequest(request);
-    if (!token) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const payload = await verifyToken(token);
-    if (!payload || payload.userType !== 'admin') {
+    if (!payload || payload.userType !== 'admin')
       return NextResponse.json({ error: 'Admin access required' }, { status: 403 });
-    }
 
-    const student = await User.findById(params.id);
-    if (!student || student.userType !== 'student') {
+    const student = await User.findById(id);
+    if (!student || student.userType !== 'student')
       return NextResponse.json({ error: 'Student not found' }, { status: 404 });
-    }
 
-    await User.findByIdAndDelete(params.id);
+    await User.findByIdAndDelete(id);
 
-    return NextResponse.json({
-      success: true,
-      message: 'Student deleted successfully'
-    });
-
+    return NextResponse.json({ success: true, message: 'Student deleted successfully' });
   } catch (error: any) {
     console.error('Error deleting student:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
